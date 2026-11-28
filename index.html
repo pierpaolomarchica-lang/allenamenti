@@ -686,8 +686,7 @@ function pickLib(group){return new Promise(res=>{
   const o=document.createElement('div');o.className='modal';
   const cat=libCatOf(group)||UI.libCat||'Pettorali';
   o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Libreria esercizi"><div class="sticky-top"><h3>Libreria esercizi</h3>
-    <label>Categoria<select id="lbCat"><optgroup label="Gruppi muscolari">${LIB_GROUPS.map(g=>`<option>${g}</option>`).join('')}</optgroup>
-      <optgroup label="Altro"><option>Cardio</option><option>Stretching</option></optgroup></select></label>
+    <label>Categoria<select id="lbCat">${LIB_GROUPS.map(g=>`<option>${g}</option>`).join('')}<option>Cardio</option><option>Stretching</option></select></label>
     <label id="lbZoneW" hidden>Zona<select id="lbZone"><option value="">Tutte le zone</option>${LIB_ZONES.map(z=>`<option>${z}</option>`).join('')}</select></label>
     <input type="search" id="lbQ" placeholder="Oppure cerca per nome (es. panca, curl)" aria-label="Cerca esercizio" enterkeyhint="search"></div>
     <div class="lib-count" id="lbN"></div><div class="lib-list" id="lbList"></div>

@@ -1,4 +1,4 @@
-const V='diario-v2';
+const V='diario-v3';
 const FONTS='diario-fonts';
 const LIBC='diario-lib-1';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
