@@ -9,3 +9,6 @@ App web per la palestra, installabile su Android e utilizzabile senza internet.
 - I dati restano sul telefono; backup in un file da salvare su Google Drive.
 
 Sito: https://pierpaolomarchica-lang.github.io/allenamenti/
+
+## Libreria esercizi
+Le immagini in `lib/` vengono da [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), rilasciato con licenza Unlicense (pubblico dominio). Nomi italiani e muscoli allenati sono stati scritti per questa app.

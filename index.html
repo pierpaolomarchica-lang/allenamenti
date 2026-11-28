@@ -155,7 +155,25 @@ h3{font:700 22px var(--font-d);margin:0}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .photo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .photo img{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--line)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+/* muscolo allenato e libreria */
+.ex .mu{font-size:13px;font-weight:600;color:var(--accent);line-height:1.25;margin-top:2px}
+.mu.gen,.musc .gen{color:var(--muted);font-weight:500}
+.musc{display:grid;gap:2px}
+.musc b{font:700 19px/1.15 var(--font-d);color:var(--accent);letter-spacing:.01em}
+.musc .sec{font-size:14px;color:var(--muted)}
+.mprev{font-size:13px;color:var(--accent);font-weight:600;margin-top:-6px;min-height:18px}
+.sheet select,.sheet input[type=search]{font:16px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;min-height:46px}
+.lib-list{display:grid;gap:8px}
+.lib-row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-align:left;width:100%}
+.lib-row img{width:84px;height:56px;object-fit:cover;border-radius:8px;background:#fff}
+.lib-row b{display:block;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.lib-row small{display:block;color:var(--accent);font-size:13px;font-weight:600;margin-top:2px}
+.lib-count{font-size:13px;color:var(--muted)}
+.imggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.imggrid button{display:grid;gap:4px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:12px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.imggrid img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+.sheet .sticky-top{position:sticky;top:-20px;background:var(--surface);z-index:1;display:grid;gap:10px;padding:4px 0 8px}
+.toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.rec{background:var(--rec);color:#111}
 /* timer */
 .timer{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center;user-select:none;-webkit-user-select:none;
@@ -263,6 +281,126 @@ function stats(k){
   return{sess,best,e1,vol,reps,name:last?last.name:k}
 }
 
+/* ---------- libreria esercizi (immagini: Free Exercise DB, pubblico dominio) ---------- */
+const LIB=[["F","Pettorali","","Barbell_Bench_Press_-_Medium_Grip","Panca piana bilanciere","Pettorale (fascio medio)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Dumbbell_Bench_Press","Panca piana manubri","Pettorale (fascio medio)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Barbell_Incline_Bench_Press_-_Medium_Grip","Panca inclinata bilanciere","Pettorale alto (fascio clavicolare)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Incline_Dumbbell_Press","Panca inclinata manubri","Pettorale alto (fascio clavicolare)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Decline_Barbell_Bench_Press","Panca declinata bilanciere","Pettorale basso (fascio addominale)","Tricipiti, deltoide anteriore"],["F","Pettorali","","Smith_Machine_Bench_Press","Panca piana al multipower","Pettorale (fascio medio)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Smith_Machine_Incline_Bench_Press","Panca inclinata al multipower","Pettorale alto (fascio clavicolare)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Machine_Bench_Press","Chest press","Pettorale (fascio medio)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Leverage_Incline_Chest_Press","Chest press inclinata","Pettorale alto (fascio clavicolare)","Deltoide anteriore, tricipiti"],["F","Pettorali","","Dumbbell_Flyes","Croci su panca piana manubri","Pettorale (fascio medio)","Deltoide anteriore"],["F","Pettorali","","Incline_Dumbbell_Flyes","Croci su panca inclinata manubri","Pettorale alto (fascio clavicolare)","Deltoide anteriore"],["F","Pettorali","","Butterfly","Pectoral machine (butterfly)","Pettorale (fascio medio)","Deltoide anteriore"],["F","Pettorali","","Cable_Crossover","Croci ai cavi alti","Pettorale basso e medio","Deltoide anteriore"],["F","Pettorali","","Low_Cable_Crossover","Croci ai cavi bassi","Pettorale alto (fascio clavicolare)","Deltoide anteriore"],["F","Pettorali","","Flat_Bench_Cable_Flyes","Croci ai cavi su panca piana","Pettorale (fascio medio)","Deltoide anteriore"],["F","Pettorali","","Pushups","Piegamenti sulle braccia (push up)","Pettorale (fascio medio)","Tricipiti, deltoide anteriore, addome"],["F","Pettorali","","Dips_-_Chest_Version","Dip alle parallele (petto)","Pettorale basso (fascio addominale)","Tricipiti, deltoide anteriore"],["F","Pettorali","","Straight-Arm_Dumbbell_Pullover","Pullover con manubrio","Pettorale e gran dorsale","Tricipite (capo lungo), dentato anteriore"],["F","Dorsali","","Wide-Grip_Lat_Pulldown","Lat machine avanti presa larga","Gran dorsale","Romboidi, bicipiti, deltoide posteriore"],["F","Dorsali","","Close-Grip_Front_Lat_Pulldown","Lat machine presa stretta","Gran dorsale (fasci bassi)","Bicipiti, romboidi"],["F","Dorsali","","Underhand_Cable_Pulldowns","Lat machine presa inversa","Gran dorsale","Bicipiti, romboidi"],["F","Dorsali","","V-Bar_Pulldown","Lat machine con triangolo","Gran dorsale","Romboidi, bicipiti"],["F","Dorsali","","One_Arm_Lat_Pulldown","Lat machine a un braccio","Gran dorsale","Bicipiti, romboidi"],["F","Dorsali","","Pullups","Trazioni alla sbarra presa prona","Gran dorsale","Bicipiti, romboidi, trapezio medio"],["F","Dorsali","","Chin-Up","Trazioni alla sbarra presa supina","Gran dorsale","Bicipiti"],["F","Dorsali","","Straight-Arm_Pulldown","Pull down a braccia tese al cavo","Gran dorsale","Tricipite (capo lungo), deltoide posteriore"],["F","Dorsali","","Seated_Cable_Rows","Pulley basso","Dorsale medio (romboidi, trapezio medio)","Gran dorsale, bicipiti, deltoide posteriore"],["F","Dorsali","","Bent_Over_Barbell_Row","Rematore con bilanciere","Dorsale medio e gran dorsale","Deltoide posteriore, bicipiti, lombari"],["F","Dorsali","","One-Arm_Dumbbell_Row","Rematore con manubrio a un braccio","Gran dorsale","Romboidi, bicipiti, deltoide posteriore"],["F","Dorsali","","T-Bar_Row_with_Handle","Rematore T-bar","Dorsale medio (romboidi, trapezio medio)","Gran dorsale, bicipiti"],["F","Dorsali","","Dumbbell_Incline_Row","Rematore su panca inclinata manubri","Dorsale medio (romboidi, trapezio medio)","Deltoide posteriore, bicipiti"],["F","Dorsali","","Inverted_Row","Rematore inverso a corpo libero","Dorsale medio (romboidi, trapezio medio)","Gran dorsale, bicipiti"],["F","Dorsali","","Leverage_High_Row","Row machine presa alta","Gran dorsale","Romboidi, bicipiti"],["F","Dorsali","","Bent-Arm_Barbell_Pullover","Pullover con bilanciere","Gran dorsale","Pettorale, tricipite (capo lungo)"],["F","Lombari","","Hyperextensions_Back_Extensions","Iperestensioni alla panca (hyperextension)","Erettori spinali (lombari)","Grande gluteo, femorali"],["F","Lombari","","Barbell_Deadlift","Stacco da terra bilanciere","Catena posteriore (erettori spinali, glutei, femorali)","Quadricipiti, trapezi, avambracci"],["F","Lombari","","Rack_Pulls","Stacco dai blocchi (rack pull)","Erettori spinali e trapezi","Glutei, femorali, gran dorsale"],["F","Lombari","","Superman","Superman a terra","Erettori spinali (lombari)","Grande gluteo, deltoide posteriore"],["F","Spalle","","Standing_Military_Press","Lento avanti in piedi bilanciere (military press)","Deltoide anteriore","Deltoide laterale, tricipiti, trapezio superiore"],["F","Spalle","","Seated_Barbell_Military_Press","Lento avanti seduto bilanciere","Deltoide anteriore","Deltoide laterale, tricipiti"],["F","Spalle","","Seated_Dumbbell_Press","Lento seduto manubri","Deltoide anteriore e laterale","Tricipiti, trapezio superiore"],["F","Spalle","","Arnold_Dumbbell_Press","Arnold press","Deltoide anteriore e laterale","Tricipiti"],["F","Spalle","","Machine_Shoulder_Military_Press","Shoulder press alla macchina","Deltoide anteriore","Deltoide laterale, tricipiti"],["F","Spalle","","Smith_Machine_Overhead_Shoulder_Press","Lento al multipower","Deltoide anteriore","Deltoide laterale, tricipiti"],["F","Spalle","","Side_Lateral_Raise","Alzate laterali in piedi manubri","Deltoide laterale","Trapezio superiore"],["F","Spalle","","Seated_Side_Lateral_Raise","Alzate laterali seduto manubri","Deltoide laterale","Trapezio superiore"],["F","Spalle","","Standing_Low-Pulley_Deltoid_Raise","Alzate laterali al cavo basso","Deltoide laterale","Trapezio superiore"],["F","Spalle","","Front_Dumbbell_Raise","Alzate frontali manubri","Deltoide anteriore","Pettorale alto"],["F","Spalle","","Front_Plate_Raise","Alzate frontali con disco","Deltoide anteriore","Pettorale alto"],["F","Spalle","","Seated_Bent-Over_Rear_Delt_Raise","Alzate a 90° da seduto (busto flesso)","Deltoide posteriore","Romboidi, trapezio medio"],["F","Spalle","","Lying_Rear_Delt_Raise","Alzate a 90° su panca inclinata","Deltoide posteriore","Romboidi, trapezio medio"],["F","Spalle","","Reverse_Machine_Flyes","Reverse fly alla macchina","Deltoide posteriore","Romboidi, trapezio medio"],["F","Spalle","","Cable_Rear_Delt_Fly","Croci inverse ai cavi","Deltoide posteriore","Romboidi, trapezio medio"],["F","Spalle","","Face_Pull","Face pull al cavo con corda","Deltoide posteriore","Trapezio medio, cuffia dei rotatori"],["F","Spalle","","Upright_Barbell_Row","Tirate al mento bilanciere","Deltoide laterale e trapezio superiore","Bicipiti"],["F","Spalle","","Band_Pull_Apart","Pull apart con elastico","Deltoide posteriore","Romboidi, trapezio medio"],["F","Rotatori spalla","","External_Rotation","Extrarotazioni con manubrio","Cuffia dei rotatori (infraspinato, piccolo rotondo)","Deltoide posteriore"],["F","Rotatori spalla","","External_Rotation_with_Band","Extrarotazioni con elastico","Cuffia dei rotatori (infraspinato, piccolo rotondo)","Deltoide posteriore"],["F","Rotatori spalla","","External_Rotation_with_Cable","Extrarotazioni al cavo","Cuffia dei rotatori (infraspinato, piccolo rotondo)","Deltoide posteriore"],["F","Rotatori spalla","","Internal_Rotation_with_Band","Intrarotazioni con elastico","Cuffia dei rotatori (sottoscapolare)","Pettorale, gran dorsale"],["F","Rotatori spalla","","Cable_Internal_Rotation","Intrarotazioni al cavo","Cuffia dei rotatori (sottoscapolare)","Pettorale, gran dorsale"],["F","Trapezi","","Barbell_Shrug","Scrollate con bilanciere","Trapezio superiore","Elevatore della scapola, avambracci"],["F","Trapezi","","Dumbbell_Shrug","Scrollate con manubri","Trapezio superiore","Elevatore della scapola, avambracci"],["F","Bicipiti","","Barbell_Curl","Curl con bilanciere","Bicipite brachiale","Brachiale, avambracci"],["F","Bicipiti","","EZ-Bar_Curl","Curl con bilanciere EZ","Bicipite brachiale","Brachiale, brachioradiale"],["F","Bicipiti","","Dumbbell_Alternate_Bicep_Curl","Curl alternato con manubri","Bicipite brachiale","Brachiale, avambracci"],["F","Bicipiti","","Incline_Dumbbell_Curl","Curl su panca inclinata manubri","Bicipite (capo lungo)","Brachiale"],["F","Bicipiti","","Hammer_Curls","Curl a martello (hammer) manubri","Brachiale e brachioradiale","Bicipite"],["F","Bicipiti","","Cable_Hammer_Curls_-_Rope_Attachment","Curl hammer al cavo basso con corda","Brachiale e brachioradiale","Bicipite"],["F","Bicipiti","","Concentration_Curls","Curl di concentrazione","Bicipite (capo breve)","Brachiale"],["F","Bicipiti","","Preacher_Curl","Curl alla panca Scott","Bicipite (capo breve)","Brachiale"],["F","Bicipiti","","Machine_Preacher_Curls","Curl alla macchina (Scott)","Bicipite (capo breve)","Brachiale"],["F","Bicipiti","","Standing_Biceps_Cable_Curl","Curl al cavo basso","Bicipite brachiale","Brachiale"],["F","Bicipiti","","Spider_Curl","Spider curl","Bicipite (capo breve)","Brachiale"],["F","Bicipiti","","Overhead_Cable_Curl","Curl ai cavi alti","Bicipite (capo breve)","Brachiale"],["F","Bicipiti","","Reverse_Barbell_Curl","Curl inverso con bilanciere","Brachioradiale","Brachiale, estensori dell'avambraccio"],["F","Bicipiti","","Zottman_Curl","Curl Zottman","Bicipite e brachioradiale","Brachiale"],["F","Tricipiti","","Triceps_Pushdown","Push down al cavo barra dritta","Tricipite (capo laterale)","Capo mediale"],["F","Tricipiti","","Triceps_Pushdown_-_Rope_Attachment","Push down al cavo con corda","Tricipite (capo laterale)","Capo mediale"],["F","Tricipiti","","Triceps_Pushdown_-_V-Bar_Attachment","Push down al cavo barra a V","Tricipite (capo laterale)","Capo mediale"],["F","Tricipiti","","Reverse_Grip_Triceps_Pushdown","Push down presa inversa","Tricipite (capo mediale)","Capo laterale"],["F","Tricipiti","","Cable_Rope_Overhead_Triceps_Extension","Overhead extension al cavo con corda","Tricipite (capo lungo)","Capo laterale"],["F","Tricipiti","","Standing_Dumbbell_Triceps_Extension","Estensioni sopra la testa con manubrio","Tricipite (capo lungo)","Capo laterale"],["F","Tricipiti","","EZ-Bar_Skullcrusher","French press bilanciere EZ (skull crusher)","Tricipite (capo lungo)","Capo mediale"],["F","Tricipiti","","Lying_Dumbbell_Tricep_Extension","French press con manubri","Tricipite (capo lungo)","Capo mediale"],["F","Tricipiti","","Tricep_Dumbbell_Kickback","Kickback con manubrio","Tricipite (capo laterale)","Capo lungo"],["F","Tricipiti","","Close-Grip_Barbell_Bench_Press","Panca piana presa stretta","Tricipiti","Pettorale, deltoide anteriore"],["F","Tricipiti","","Dips_-_Triceps_Version","Dip alle parallele (tricipiti)","Tricipiti","Pettorale basso, deltoide anteriore"],["F","Tricipiti","","Bench_Dips","Dip su panca","Tricipiti","Deltoide anteriore, pettorale"],["F","Tricipiti","","Dip_Machine","Dip alla macchina","Tricipiti","Pettorale basso"],["F","Avambracci","","Palms-Up_Barbell_Wrist_Curl_Over_A_Bench","Curl di polso con bilanciere (palmi in su)","Flessori dell'avambraccio",""],["F","Avambracci","","Palms-Down_Wrist_Curl_Over_A_Bench","Curl di polso inverso (palmi in giù)","Estensori dell'avambraccio",""],["F","Avambracci","","Wrist_Roller","Wrist roller","Flessori ed estensori dell'avambraccio","Spalle"],["F","Quadricipiti","","Barbell_Squat","Squat con bilanciere","Quadricipiti e grande gluteo","Adduttori, femorali, lombari"],["F","Quadricipiti","","Barbell_Full_Squat","Squat completo con bilanciere","Quadricipiti e grande gluteo","Adduttori, femorali, lombari"],["F","Quadricipiti","","Front_Barbell_Squat","Front squat","Quadricipiti","Grande gluteo, addome, lombari"],["F","Quadricipiti","","Goblet_Squat","Goblet squat","Quadricipiti e grande gluteo","Adduttori, addome"],["F","Quadricipiti","","Smith_Machine_Squat","Squat al multipower","Quadricipiti e grande gluteo","Adduttori, femorali"],["F","Quadricipiti","","Bodyweight_Squat","Squat a corpo libero","Quadricipiti e grande gluteo","Adduttori, femorali"],["F","Quadricipiti","","Leg_Press","Leg press (pressa)","Quadricipiti e grande gluteo","Femorali, adduttori"],["F","Quadricipiti","","Narrow_Stance_Leg_Press","Leg press piedi stretti","Quadricipiti (vasto laterale)","Grande gluteo"],["F","Quadricipiti","","Hack_Squat","Hack squat alla macchina","Quadricipiti","Grande gluteo, adduttori"],["F","Quadricipiti","","Leg_Extensions","Leg extension","Quadricipiti (retto femorale e vasti)",""],["F","Quadricipiti","","Weighted_Sissy_Squat","Sissy squat","Quadricipiti (retto femorale)",""],["F","Quadricipiti","","Dumbbell_Lunges","Affondi frontali con manubri","Quadricipiti e grande gluteo","Adduttori, femorali, polpacci"],["F","Quadricipiti","","Barbell_Walking_Lunge","Affondi camminati con bilanciere","Quadricipiti e grande gluteo","Adduttori, femorali"],["F","Quadricipiti","","Dumbbell_Rear_Lunge","Affondi indietro con manubri","Grande gluteo e quadricipiti","Femorali, adduttori"],["F","Quadricipiti","","Split_Squat_with_Dumbbells","Split squat (squat bulgaro) con manubri","Quadricipiti e grande gluteo","Adduttori, femorali"],["F","Quadricipiti","","Dumbbell_Step_Ups","Step up con manubri","Quadricipiti e grande gluteo","Femorali, polpacci"],["F","Femorali","","Romanian_Deadlift","Stacco rumeno con bilanciere","Femorali e grande gluteo","Erettori spinali, avambracci"],["F","Femorali","","Stiff-Legged_Dumbbell_Deadlift","Stacco rumeno con manubri","Femorali e grande gluteo","Erettori spinali"],["F","Femorali","","Stiff-Legged_Barbell_Deadlift","Stacco a gambe tese con bilanciere","Femorali e grande gluteo","Erettori spinali"],["F","Femorali","","Lying_Leg_Curls","Leg curl sdraiato","Femorali (bicipite femorale)","Polpacci"],["F","Femorali","","Seated_Leg_Curl","Leg curl seduto","Femorali (semitendinoso e semimembranoso)","Polpacci"],["F","Femorali","","Standing_Leg_Curl","Leg curl in piedi","Femorali (bicipite femorale)","Polpacci"],["F","Femorali","","Good_Morning","Good morning con bilanciere","Femorali ed erettori spinali","Grande gluteo"],["F","Femorali","","Glute_Ham_Raise","Glute ham raise","Femorali","Grande gluteo, polpacci"],["F","Femorali","","Ball_Leg_Curl","Leg curl con fitball","Femorali","Grande gluteo, addome"],["F","Femorali","","Sumo_Deadlift","Stacco sumo","Grande gluteo, adduttori e femorali","Quadricipiti, erettori spinali"],["F","Glutei","","Barbell_Hip_Thrust","Hip thrust con bilanciere","Grande gluteo","Femorali"],["F","Glutei","","Barbell_Glute_Bridge","Ponte glutei con bilanciere","Grande gluteo","Femorali"],["F","Glutei","","Single_Leg_Glute_Bridge","Ponte glutei a una gamba","Grande gluteo","Femorali, medio gluteo"],["F","Glutei","","Glute_Kickback","Slanci posteriori a terra (kickback)","Grande gluteo","Femorali"],["F","Glutei","","One-Legged_Cable_Kickback","Slanci posteriori al cavo","Grande gluteo","Femorali"],["F","Glutei","","Pull_Through","Pull through al cavo","Grande gluteo e femorali","Erettori spinali"],["F","Glutei","","Thigh_Abductor","Abductor machine","Medio e piccolo gluteo (abduttori)",""],["F","Glutei","","Monster_Walk","Monster walk con elastico","Medio gluteo (abduttori)","Tensore della fascia lata"],["F","Adduttori","","Thigh_Adductor","Adductor machine","Adduttori della coscia",""],["F","Adduttori","","Cable_Hip_Adduction","Adduzioni al cavo","Adduttori della coscia",""],["F","Adduttori","","Band_Hip_Adductions","Adduzioni con elastico","Adduttori della coscia",""],["F","Adduttori","","Plie_Dumbbell_Squat","Squat sumo con manubrio","Adduttori e grande gluteo","Quadricipiti"],["F","Polpacci","","Standing_Calf_Raises","Calf in piedi alla macchina","Polpacci (gastrocnemio)","Soleo"],["F","Polpacci","","Seated_Calf_Raise","Calf seduto","Polpacci (soleo)","Gastrocnemio"],["F","Polpacci","","Calf_Press_On_The_Leg_Press_Machine","Calf alla pressa","Polpacci (gastrocnemio)","Soleo"],["F","Polpacci","","Smith_Machine_Calf_Raise","Calf al multipower","Polpacci (gastrocnemio)","Soleo"],["F","Polpacci","","Donkey_Calf_Raises","Donkey calf","Polpacci (gastrocnemio)","Soleo"],["F","Polpacci","","Standing_Dumbbell_Calf_Raise","Calf in piedi con manubri","Polpacci (gastrocnemio)","Soleo"],["F","Addominali","","Crunches","Crunch a terra","Retto dell'addome (parte alta)","Obliqui"],["F","Addominali","","Cable_Crunch","Crunch al cavo in ginocchio","Retto dell'addome (parte alta)","Obliqui"],["F","Addominali","","Ab_Crunch_Machine","Crunch alla macchina","Retto dell'addome (parte alta)","Obliqui"],["F","Addominali","","Decline_Crunch","Crunch su panca declinata","Retto dell'addome (parte alta)","Obliqui"],["F","Addominali","","Exercise_Ball_Crunch","Crunch su fitball","Retto dell'addome (parte alta)","Obliqui"],["F","Addominali","","Reverse_Crunch","Crunch inverso","Retto dell'addome (parte bassa)","Obliqui"],["F","Addominali","","Hanging_Leg_Raise","Leg raise alla sbarra","Retto dell'addome (parte bassa) e flessori dell'anca","Obliqui"],["F","Addominali","","Knee_Hip_Raise_On_Parallel_Bars","Leg raise alle parallele","Retto dell'addome (parte bassa) e flessori dell'anca","Obliqui"],["F","Addominali","","Flat_Bench_Lying_Leg_Raise","Leg raise su panca","Retto dell'addome (parte bassa) e flessori dell'anca",""],["F","Addominali","","Sit-Up","Sit up","Retto dell'addome e flessori dell'anca","Obliqui"],["F","Addominali","","Plank","Plank","Trasverso e retto dell'addome","Obliqui, spalle, glutei"],["F","Addominali","","Side_Bridge","Plank laterale (side plank)","Obliqui","Trasverso, medio gluteo"],["F","Addominali","","Russian_Twist","Russian twist","Obliqui","Retto dell'addome"],["F","Addominali","","Oblique_Crunches_-_On_The_Floor","Crunch obliqui a terra","Obliqui","Retto dell'addome"],["F","Addominali","","Air_Bike","Crunch a bicicletta","Obliqui e retto dell'addome","Flessori dell'anca"],["F","Addominali","","Dumbbell_Side_Bend","Flessioni laterali con manubrio","Obliqui","Quadrato dei lombi"],["F","Addominali","","Standing_Cable_Wood_Chop","Wood chop al cavo (taglialegna)","Obliqui","Retto dell'addome, spalle"],["F","Addominali","","Pallof_Press","Pallof press","Obliqui e trasverso (antirotazione)",""],["F","Addominali","","Ab_Roller","Ruota per addominali (ab roller)","Retto e trasverso dell'addome","Gran dorsale, spalle"],["F","Addominali","","Dead_Bug","Dead bug","Trasverso dell'addome","Retto dell'addome"],["F","Addominali","","Mountain_Climbers","Mountain climber","Addome e flessori dell'anca","Spalle, quadricipiti"],["C","Cardio","","Running_Treadmill","Corsa sul tapis roulant","Cardio · quadricipiti, femorali, polpacci","Glutei"],["C","Cardio","","Walking_Treadmill","Camminata sul tapis roulant","Cardio · glutei e polpacci","Quadricipiti, femorali"],["C","Cardio","","Bicycling_Stationary","Cyclette (bike)","Cardio · quadricipiti e glutei","Femorali, polpacci"],["C","Cardio","","Recumbent_Bike","Bike seduta reclinata","Cardio · quadricipiti e glutei","Femorali"],["C","Cardio","","Elliptical_Trainer","Ellittica","Cardio · gambe e braccia","Glutei, quadricipiti, spalle"],["C","Cardio","","Rowing_Stationary","Vogatore","Cardio · dorsali e gambe","Quadricipiti, glutei, bicipiti"],["C","Cardio","","Stairmaster","Stepper (scala)","Cardio · glutei e quadricipiti","Polpacci"],["C","Cardio","","Step_Mill","Step mill (scala mobile)","Cardio · glutei e quadricipiti","Polpacci"],["C","Cardio","","Rope_Jumping","Salto della corda","Cardio · polpacci","Quadricipiti, spalle"],["C","Cardio","","Battling_Ropes","Battle rope (corde)","Cardio · spalle e braccia","Addome"],["C","Cardio","","Star_Jump","Jumping jack (salto a stella)","Cardio · tutto il corpo",""],["C","Cardio","","Bicycling","Bicicletta all'aperto","Cardio · quadricipiti e glutei","Polpacci"],["C","Cardio","","Trail_Running_Walking","Corsa o camminata all'aperto","Cardio · quadricipiti, femorali, polpacci","Glutei"],["S","Stretching","Collo e spalle","Side_Neck_Stretch","Allungamento laterale del collo","Allungamento · trapezio superiore e scaleni",""],["S","Stretching","Collo e spalle","Chin_To_Chest_Stretch","Allungamento mento al petto","Allungamento · muscoli posteriori del collo",""],["S","Stretching","Collo e spalle","Shoulder_Stretch","Allungamento spalla a braccio incrociato","Allungamento · deltoide posteriore",""],["S","Stretching","Collo e spalle","Seated_Front_Deltoid","Allungamento deltoide anteriore","Allungamento · deltoide anteriore","Pettorale"],["S","Stretching","Collo e spalle","Round_The_World_Shoulder_Stretch","Allungamento spalle con bastone","Allungamento · spalle e pettorale",""],["S","Stretching","Collo e spalle","Arm_Circles","Circonduzioni delle braccia","Mobilità · spalle",""],["S","Stretching","Petto e braccia","Chest_And_Front_Of_Shoulder_Stretch","Allungamento petto e spalla anteriore","Allungamento · pettorale e deltoide anteriore",""],["S","Stretching","Petto e braccia","Behind_Head_Chest_Stretch","Allungamento petto mani dietro la testa","Allungamento · pettorale",""],["S","Stretching","Petto e braccia","Elbows_Back","Gomiti indietro","Allungamento · pettorale e deltoide anteriore",""],["S","Stretching","Petto e braccia","Triceps_Stretch","Allungamento tricipiti","Allungamento · tricipite",""],["S","Stretching","Petto e braccia","Standing_Biceps_Stretch","Allungamento bicipiti","Allungamento · bicipite",""],["S","Stretching","Petto e braccia","Kneeling_Forearm_Stretch","Allungamento avambracci","Allungamento · avambracci",""],["S","Stretching","Petto e braccia","Wrist_Circles","Circonduzioni dei polsi","Mobilità · polsi e avambracci",""],["S","Stretching","Schiena","Childs_Pose","Posizione del bambino","Allungamento · gran dorsale e lombari",""],["S","Stretching","Schiena","Cat_Stretch","Gatto (cat stretch)","Allungamento · colonna e lombari",""],["S","Stretching","Schiena","Overhead_Lat","Allungamento dorsale sopra la testa","Allungamento · gran dorsale",""],["S","Stretching","Schiena","One_Handed_Hang","Sospensione alla sbarra a un braccio","Allungamento · gran dorsale",""],["S","Stretching","Schiena","Upper_Back_Stretch","Allungamento parte alta della schiena","Allungamento · romboidi e trapezio",""],["S","Stretching","Schiena","Middle_Back_Stretch","Torsione per la schiena","Allungamento · dorsale medio",""],["S","Stretching","Schiena","Hug_Knees_To_Chest","Ginocchia al petto","Allungamento · lombari",""],["S","Stretching","Schiena","Spinal_Stretch","Torsione della colonna da seduto","Allungamento · lombari e obliqui",""],["S","Stretching","Schiena","Standing_Lateral_Stretch","Allungamento laterale del busto","Allungamento · obliqui e gran dorsale",""],["S","Stretching","Anche e glutei","Kneeling_Hip_Flexor","Allungamento flessori dell'anca in ginocchio","Allungamento · ileopsoas (flessori dell'anca)","Quadricipiti"],["S","Stretching","Anche e glutei","Ankle_On_The_Knee","Allungamento piriforme (caviglia sul ginocchio)","Allungamento · piriforme e glutei",""],["S","Stretching","Anche e glutei","Seated_Glute","Allungamento glutei da seduto","Allungamento · glutei",""],["S","Stretching","Anche e glutei","Knee_Across_The_Body","Torsione con ginocchio incrociato","Allungamento · glutei e lombari",""],["S","Stretching","Anche e glutei","Lying_Glute","Allungamento glutei da sdraiato","Allungamento · glutei",""],["S","Stretching","Anche e glutei","Adductor","Allungamento adduttori","Allungamento · adduttori",""],["S","Stretching","Anche e glutei","Lying_Bent_Leg_Groin","Farfalla da sdraiato","Allungamento · adduttori",""],["S","Stretching","Anche e glutei","IT_Band_and_Glute_Stretch","Allungamento bandelletta e gluteo","Allungamento · tensore della fascia lata e medio gluteo",""],["S","Stretching","Anche e glutei","Worlds_Greatest_Stretch","World's greatest stretch","Allungamento · flessori dell'anca, femorali, schiena",""],["S","Stretching","Gambe","Quad_Stretch","Allungamento quadricipiti in piedi","Allungamento · quadricipiti",""],["S","Stretching","Gambe","Lying_Prone_Quadriceps","Allungamento quadricipiti da sdraiato","Allungamento · quadricipiti",""],["S","Stretching","Gambe","Hamstring_Stretch","Allungamento femorali da sdraiato","Allungamento · femorali",""],["S","Stretching","Gambe","Seated_Floor_Hamstring_Stretch","Allungamento femorali da seduto","Allungamento · femorali","Polpacci"],["S","Stretching","Gambe","Standing_Toe_Touches","Mani ai piedi in piedi","Allungamento · femorali e lombari",""],["S","Stretching","Gambe","The_Straddle","Gambe divaricate (straddle)","Allungamento · adduttori e femorali",""],["S","Stretching","Gambe","Runners_Stretch","Allungamento del corridore","Allungamento · femorali e polpacci",""],["S","Stretching","Gambe","Calf_Stretch_Hands_Against_Wall","Allungamento polpacci al muro","Allungamento · polpacci (gastrocnemio)",""],["S","Stretching","Gambe","Standing_Soleus_And_Achilles_Stretch","Allungamento soleo e tendine d'Achille","Allungamento · soleo",""],["S","Stretching","Gambe","Ankle_Circles","Circonduzioni delle caviglie","Mobilità · caviglie",""],["S","Stretching","Foam roller","Quadriceps-SMR","Foam roller quadricipiti","Rilascio · quadricipiti",""],["S","Stretching","Foam roller","Hamstring-SMR","Foam roller femorali","Rilascio · femorali",""],["S","Stretching","Foam roller","Iliotibial_Tract-SMR","Foam roller bandelletta ileotibiale","Rilascio · bandelletta ileotibiale",""],["S","Stretching","Foam roller","Latissimus_Dorsi-SMR","Foam roller dorsali","Rilascio · gran dorsale",""],["S","Stretching","Foam roller","Calves-SMR","Foam roller polpacci","Rilascio · polpacci",""]];
+const LIBM={};LIB.forEach(r=>{LIBM[r[3]]={c:r[0],g:r[1],z:r[2],id:r[3],n:r[4],m:r[5],s:r[6]}});
+const LIB_GROUPS=['Pettorali','Dorsali','Spalle','Rotatori spalla','Trapezi','Bicipiti','Tricipiti','Avambracci','Addominali','Lombari','Quadricipiti','Femorali','Glutei','Adduttori','Polpacci'];
+const LIB_ZONES=['Collo e spalle','Petto e braccia','Schiena','Anche e glutei','Gambe','Foam roller'];
+const GROUP_LIST=LIB_GROUPS.concat(['Cardio','Stretching']);
+
+/* ---------- muscolo allenato: ricavato dal nome dell'esercizio ---------- */
+const norm=s=>' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const STRETCH_AREAS=[[/quadric/,'quadricipiti'],[/femoral|hamstring|ischio/,'femorali'],[/polpacc|calf|calves|soleo|achille/,'polpacci'],[/glute|piriform/,'glutei'],
+  [/adduttor|inguin|groin|farfalla/,'adduttori'],[/psoas|flessori dell anca|hip flexor|\banca\b/,"flessori dell'anca"],[/lombar|lower back/,'lombari'],
+  [/dorsal|\blat\b|\bback\b|sbarra/,'gran dorsale'],[/colonna|torsion|ginocchia al petto|\bgatto\b|\bcat\b|bambino|schiena|busto/,'schiena e lombari'],[/collo|neck|cervical|mento al petto/,'collo'],[/pettoral|chest|\bpetto\b/,'pettorale'],[/spall|deltoid|shoulder/,'spalle'],[/tricip/,'tricipite'],[/bicip/,'bicipite'],
+  [/avambracc|pols[oi]|forearm|wrist/,'avambracci'],[/braccia|\barm\b/,'spalle'],[/bandelletta|ileotibial/,'bandelletta ileotibiale'],[/caviglie|caviglia|ankle/,'caviglie'],[/corridore|divaricat|straddle|mani ai piedi|toe touch/,'femorali e adduttori']];
+const DA='Deltoide anteriore',TRI='Tricipiti';
+/* regole in ordine: la prima che corrisponde vince. [regex, primario, secondari, condizione extra opzionale (n,g)=>bool] */
+const MRULES=[
+  // cardio
+  [/tapis|treadmill|\bcorsa\b|running|jogging|camminat|walking|\bcorrere\b/,'Cardio · quadricipiti, femorali, polpacci','Glutei',(n)=>!/affond|lunge/.test(n)],
+  [/\bbike\b|cyclette|\bbici|spinning|\bcicl/,'Cardio · quadricipiti e glutei','Femorali, polpacci',(n)=>!/crunch/.test(n)],
+  [/ellittic|elliptical|cross ?trainer/,'Cardio · gambe e braccia','Glutei, quadricipiti, spalle'],
+  [/vogator|rowing machine|remoergometro|\brower\b|rowing stationary/,'Cardio · dorsali e gambe','Quadricipiti, glutei, bicipiti'],
+  [/stepper|stair|step ?mill|\bscala\b|\bscale\b/,'Cardio · glutei e quadricipiti','Polpacci'],
+  [/salt\w* (della |con la )?corda|corda per saltare|rope jump|jump rope|skipping/,'Cardio · polpacci','Quadricipiti, spalle'],
+  [/battle ?rope|battling/,'Cardio · spalle e braccia','Addome'],
+  [/burpee|jumping jack|salto a stella|\bjacks?\b/,'Cardio · tutto il corpo',''],
+  // cuffia dei rotatori
+  [/extra ?rotaz|rotazion[ei] estern|external rot|rotatori estern/,'Cuffia dei rotatori (infraspinato, piccolo rotondo)','Deltoide posteriore'],
+  [/intra ?rotaz|rotazion[ei] intern|internal rot|rotatori intern/,'Cuffia dei rotatori (sottoscapolare)','Pettorale, gran dorsale'],
+  // addome
+  [/side plank|plank laterale|side bridge|ponte laterale/,'Obliqui','Trasverso, medio gluteo'],
+  [/plank/,"Trasverso e retto dell'addome",'Obliqui, spalle, glutei'],
+  [/crunch invers|reverse crunch|leg raise|alzat\w* (delle )?gambe|sollevament\w* (delle )?gambe|knee raise|hip raise|raccolt|gambe 90/,"Retto dell'addome (parte bassa) e flessori dell'anca",'Obliqui'],
+  [/obliqu|russian|twist|torsion|wood ?chop|taglialegna|side bend|flession\w* lateral|bicicletta|bicycle|pallof/,'Obliqui',"Retto dell'addome"],
+  [/ab ?roller|rollout|\bruota\b|ab wheel/,"Retto e trasverso dell'addome",'Gran dorsale, spalle'],
+  [/dead ?bug|vacuum|hollow/,"Trasverso dell'addome","Retto dell'addome"],
+  [/mountain climber/,"Addome e flessori dell'anca",'Spalle, quadricipiti'],
+  [/crunch|sit ?up|addominal|\babs?\b/,"Retto dell'addome (parte alta)",'Obliqui'],
+  // polpacci
+  [/calf|calves|polpacc|sulle punte|punte dei piedi/,'Polpacci (soleo)','Gastrocnemio',(n)=>/sedut|seated/.test(n)],
+  [/calf|calves|polpacc|sulle punte|punte dei piedi/,'Polpacci (gastrocnemio)','Soleo'],
+  // adduttori e abduttori
+  [/adductor|adduttor|adduzion|adduction/,'Adduttori della coscia',''],
+  [/abductor|abduttor|abduzion|abduction|monster walk|clamshell|conchiglia/,'Medio e piccolo gluteo (abduttori)','Tensore della fascia lata'],
+  // femorali, stacchi, lombari
+  [/leg curl|curl (per le |delle )?gambe|curl femoral|nordic|glute ham|femoral/,'Femorali (semitendinoso e semimembranoso)','Polpacci',(n)=>/sedut|seated/.test(n)],
+  [/leg curl|curl (per le |delle )?gambe|curl femoral|nordic|glute ham|femoral/,'Femorali (bicipite femorale)','Polpacci'],
+  [/rumen|romanian|gambe tese|stiff|\brdl\b|good ?morning/,'Femorali e grande gluteo','Erettori spinali'],
+  [/stacc\w* sumo|sumo deadlift|deadlift sumo/,'Grande gluteo, adduttori e femorali','Quadricipiti, erettori spinali'],
+  [/stacc|deadlift|rack pull/,'Catena posteriore (erettori spinali, glutei, femorali)','Quadricipiti, trapezi, avambracci'],
+  [/iperestension|hyper ?extension|back extension|superman|lombar/,'Erettori spinali (lombari)','Grande gluteo, femorali'],
+  // glutei
+  [/kick ?back/,'Grande gluteo','Femorali',(n,g)=>/glute|gamb|slanc|cavigliera/.test(n)||/glute/.test(g)],
+  [/hip thrust|\bponte\b|bridge|glute|slanci|donkey kick|pull ?through/,'Grande gluteo','Femorali'],
+  // quadricipiti
+  [/leg ext|estension\w* (delle )?gambe|leg extension/,'Quadricipiti (retto femorale e vasti)',''],
+  [/sissy/,'Quadricipiti (retto femorale)',''],
+  [/squat sumo|sumo squat|plie/,'Adduttori e grande gluteo','Quadricipiti'],
+  [/front squat|squat frontale/,'Quadricipiti','Grande gluteo, addome'],
+  [/affond|lunge|bulgar|split squat|step ?up|salit\w* sul/,'Quadricipiti e grande gluteo','Adduttori, femorali'],
+  [/squat|leg press|pressa|hack|accosciat|pistol/,'Quadricipiti e grande gluteo','Adduttori, femorali, lombari'],
+  // trapezi
+  [/scrollat|shrug/,'Trapezio superiore','Elevatore della scapola'],
+  [/tirat\w*|upright row|al mento/,'Deltoide laterale e trapezio superiore','Bicipiti'],
+  // tricipiti
+  [/push ?down|press ?down|spint\w* in basso/,'Tricipite (capo mediale)','Capo laterale',(n)=>/invers|reverse|supin/.test(n)],
+  [/push ?down|press ?down|spint\w* in basso/,'Tricipite (capo laterale)','Capo mediale'],
+  [/kick ?back/,'Tricipite (capo laterale)','Capo lungo'],
+  [/french|skull|sopra la testa|dietro la testa|overhead ext|extension|estension/,'Tricipite (capo lungo)','Capo laterale e mediale'],
+  [/\bdips?\b/,TRI,'Pettorale basso, deltoide anteriore',(n,g)=>/tricip|panca|bench|macchina|machine/.test(n)||/tricip/.test(g)],
+  [/\bdips?\b/,'Pettorale basso e tricipiti',DA],
+  [/presa stretta|close ?grip/,TRI,'Pettorale, deltoide anteriore',(n)=>/panca|bench|press|distension/.test(n)],
+  [/tricip/,TRI,''],
+  // avambracci e bicipiti
+  [/curl\w* (di |del )?pols|wrist|pols\w* curl|wrist roller/,"Estensori dell'avambraccio",'',(n)=>/invers|giu|down|reverse|pron/.test(n)],
+  [/curl\w* (di |del )?pols|wrist|pols\w* curl|wrist roller|avambracc/,"Flessori dell'avambraccio",''],
+  [/hammer|martello|curl.* corda|corda.* curl/,'Brachiale e brachioradiale','Bicipite'],
+  [/curl invers|reverse curl|curl presa prona|zottman/,'Brachioradiale','Brachiale, bicipite'],
+  [/curl.*(inclinat|incline)|(inclinat|incline).*curl|drag curl/,'Bicipite (capo lungo)','Brachiale'],
+  [/scott|preacher|concentra|spider|curl.* cavi alti|high cable curl/,'Bicipite (capo breve)','Brachiale'],
+  [/curl|bicip/,'Bicipite brachiale','Brachiale, avambracci'],
+  // spalle
+  [/face ?pull/,'Deltoide posteriore','Trapezio medio, cuffia dei rotatori'],
+  [/reverse fl|croci invers|rear delt|deltoide posterior|pull ?apart|alzat\w* (a )?90|alzat\w* posterior|busto flesso|reverse pec|\bposterior/,'Deltoide posteriore','Romboidi, trapezio medio'],
+  [/alzat\w* frontal|front raise|\bfrontal/,DA,'Pettorale alto'],
+  [/alzat|lateral raise|laterali|\blateral\b/,'Deltoide laterale','Trapezio superiore'],
+  [/\blento\b|military|shoulder press|press spall|arnold|overhead press|push press|distension\w* (sopra|sulla) (la )?testa/,'Deltoide anteriore e laterale','Tricipiti, trapezio superiore'],
+  // dorso
+  [/pull ?over/,'Gran dorsale e pettorale','Tricipite (capo lungo)'],
+  [/lat ?machine|lat ?pull|pull ?down|trazion|pull ?ups?\b|chin ?ups?\b|\bchin\b|sbarra|\blat\b/,'Gran dorsale','Bicipiti, romboidi',(n)=>/invers|supin|chin|stretta|triangolo/.test(n)],
+  [/lat ?machine|lat ?pull|pull ?down|trazion|pull ?ups?\b|chin ?ups?\b|\bchin\b|sbarra|\blat\b/,'Gran dorsale','Romboidi, bicipiti, deltoide posteriore'],
+  [/pulley|rematore|\brows?\b|rowing|t ?bar|vogata|low row|high row/,'Dorsale medio (romboidi, trapezio medio) e gran dorsale','Bicipiti, deltoide posteriore'],
+  // petto
+  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale basso e medio',DA,(n)=>/cavi alti|\bhigh\b|dall alto|declin/.test(n)],
+  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale alto (fascio clavicolare)',DA,(n)=>/inclin|cavi bassi|dal basso|\blow\b/.test(n)],
+  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale (fascio medio)',DA],
+  [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale basso (fascio addominale)','Tricipiti, deltoide anteriore',(n)=>/declin/.test(n)],
+  [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale alto (fascio clavicolare)','Deltoide anteriore, tricipiti',(n)=>/inclin/.test(n)],
+  [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale (fascio medio)','Deltoide anteriore, tricipiti'],
+  [/dorsal|schiena|\bback\b/,'Gran dorsale',''],
+  [/spall|deltoid|shoulder/,'Deltoidi','']
+];
+const GROUP_GEN=[[/pettoral|petto|chest/,'Pettorale'],[/dorsal|schiena|\bback\b/,'Gran dorsale'],[/rotator|cuffia/,'Cuffia dei rotatori'],[/spall|deltoid/,'Deltoidi'],
+  [/tricip/,'Tricipiti'],[/bicip/,'Bicipiti'],[/avambracc/,'Avambracci'],[/addom|core|\babs?\b/,"Addome"],[/lombar/,'Erettori spinali (lombari)'],[/trapez/,'Trapezi'],
+  [/quadric/,'Quadricipiti'],[/femoral|ischio/,'Femorali'],[/glute/,'Glutei'],[/adduttor/,'Adduttori'],[/abduttor/,'Abduttori (medio gluteo)'],[/polpacc/,'Polpacci'],
+  [/cardio/,'Cardio'],[/stretch|allungament|mobilit/,'Allungamento'],[/gamb/,'Gambe'],[/bracc/,'Braccia']];
+const MCACHE={};
+function inferMuscle(name,group){
+  const key=name+'|'+group;if(MCACHE[key])return MCACHE[key];
+  const n=norm(name),g=norm(group);let r=null;
+  if(/stretch|allungament|foam|\brullo\b|\bsmr\b|mobilita|circonduz|defaticament/.test(n)||(/stretch|allungament/.test(g)&&!/cardio/.test(n))){
+    const a=STRETCH_AREAS.find(x=>x[0].test(n))||STRETCH_AREAS.find(x=>x[0].test(g));
+    r={m:(/foam|rullo|smr/.test(n)?'Rilascio · ':/circonduz|mobilita/.test(n)?'Mobilità · ':'Allungamento · ')+(a?a[1]:'tutto il corpo'),s:'',gen:!a}}
+  else{const x=MRULES.find(x=>x[0].test(n)&&(!x[3]||x[3](n,g)));
+    if(x)r={m:x[1],s:x[2],gen:false};
+    else if(/cardio/.test(g))r={m:'Cardio · sistema cardiovascolare',s:'',gen:true};
+    else{const y=GROUP_GEN.find(y=>y[0].test(g));if(y)r={m:y[1],s:'',gen:true};else if(clean(group))r={m:clean(group),s:'',gen:true}}}
+  return MCACHE[key]=r}
+function muscleOf(ex){const L=ex.lib&&LIBM[ex.lib];if(L&&keyOf(L.n)===keyOf(ex.name))return{m:L.m,s:L.s,gen:false};return inferMuscle(ex.name,ex.group)}
+const capFirst=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+
 /* ---------- lettura file: MHTML, ZIP, HTML, immagini ---------- */
 function bytesToBin(u8){let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return s}
 function binToBytes(s){const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
@@ -355,7 +493,7 @@ function parseScheda(html,base,imgs){
   return{meta,days:out,count:out.reduce((a,d)=>a+d.items.length,0),imgFound,imgWanted}}
 
 /* ---------- navigazione ---------- */
-const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{}};
+const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null};
 function go(p,push=true){Object.assign(UI,p);if(push)history.pushState(snap(),'');render();window.scrollTo(0,0)}
 const snap=()=>({tab:UI.tab,dayId:UI.dayId,exId:UI.exId,histKey:UI.histKey});
 window.addEventListener('popstate',e=>{if(!$('#timer').hidden){closeTimer(true);return}const m=document.querySelector('.modal');if(m){m.remove()}
@@ -384,9 +522,11 @@ function vHome(){
       <span class="sub">${d.items.length} esercizi · ${ld?'ultima volta '+fmtDate(ld):'mai fatto'}</span></button>`}).join('')+'</div>';
   h+=`<div class="row" style="margin-top:14px"><button type="button" class="btn" data-a="daynew">+ Giorno extra</button></div>`;
   return h}
+function muLine(ex){const m=muscleOf(ex);return m?`<div class="mu${m.gen?' gen':''}">${esc(m.m)}</div>`:''}
+function muBlock(ex){const m=muscleOf(ex);if(!m)return'';return`<div class="musc"><span class="eyebrow">Muscolo allenato</span><b class="${m.gen?'gen':''}">${esc(m.m)}</b>${m.s?`<span class="sec">Anche: ${esc(m.s.toLowerCase())}</span>`:''}</div>`}
 function exCard(id){const ex=S.ex[id];if(!ex)return'';const e=effective(ex);const done=todayLogs(id).length;
   const card=`<button type="button" class="ex" ${UI.edit?'tabindex="-1"':`data-a="ex" data-v="${id}"`}>${thumb(ex)}
-    <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>
+    <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>${muLine(ex)}
     <div class="tg">${e.sets} × ${esc(e.reps)} · rec ${e.rest==null?'<span class="muted">'+fmtTime(S.settings.defRest)+'*</span>':fmtTime(e.rest)}${e._ov?' <span class="chip warn">oggi</span>':''}</div></div>
     <div class="prog ${done>=e.sets?'done':''}">${done?done+'/'+e.sets:''}</div></button>`;
   if(!UI.edit)return card;
@@ -423,6 +563,7 @@ function vExercise(){
   let h=`<header class="top">${BACK}<div class="top-title"><span class="eyebrow">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</span><h1>${esc(ex.name)}</h1></div>
     <button type="button" class="btn small" data-a="exedit" data-v="${ex.id}">Modifica</button></header>
   <div class="hero-img">${ex.img&&IMG[ex.img]?`<img src="${IMG[ex.img]}" alt="">`:''}<div class="info">
+    ${muBlock(ex)}
     <div class="target">${e.sets} × ${esc(e.reps)}</div>
     <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}</div>
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
@@ -515,6 +656,7 @@ function vAltro(){
     <div class="set-line"><label for="sVib">Vibrazione</label><input type="checkbox" class="switch" id="sVib" data-set="vib" ${st.vib?'checked':''}></div>
     <div class="set-line"><label for="sAwake">Schermo sempre acceso</label><input type="checkbox" class="switch" id="sAwake" data-set="awake" ${st.awake?'checked':''}></div>
     <div class="set-line"><span>Prova il timer</span><button type="button" class="btn small" data-a="ttest">10 secondi</button></div></div>
+  <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
   <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${Object.keys(S.ex).length} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
   return h}
 function render(){
@@ -535,35 +677,92 @@ let toastT;function toast(msg,cls=''){let t=$('#toast');if(!t){t=document.create
 const OK=[{label:'Ok',value:1,cls:'primary'}];
 function resizeImage(file,max=480){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>rej(new Error('Foto non leggibile'));im.src=url})}
 
+/* ---------- libreria: scelta esercizio e immagini ---------- */
+function blobToDataURL(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
+async function libImg(id){const r=await fetch('lib/'+encodeURIComponent(id)+'.webp');if(!r.ok)throw new Error('Immagine non disponibile');return blobToDataURL(await r.blob())}
+function libCatOf(group){const g=norm(group);if(/cardio/.test(g))return'Cardio';if(/stretch|allungament/.test(g))return'Stretching';
+  const x=LIB_GROUPS.find(G=>norm(G).trim().slice(0,6)&&g.includes(norm(G).trim().slice(0,6)));return x||null}
+function pickLib(group){return new Promise(res=>{
+  const o=document.createElement('div');o.className='modal';
+  const cat=libCatOf(group)||UI.libCat||'Pettorali';
+  o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Libreria esercizi"><div class="sticky-top"><h3>Libreria esercizi</h3>
+    <label>Categoria<select id="lbCat"><optgroup label="Gruppi muscolari">${LIB_GROUPS.map(g=>`<option>${g}</option>`).join('')}</optgroup>
+      <optgroup label="Altro"><option>Cardio</option><option>Stretching</option></optgroup></select></label>
+    <label id="lbZoneW" hidden>Zona<select id="lbZone"><option value="">Tutte le zone</option>${LIB_ZONES.map(z=>`<option>${z}</option>`).join('')}</select></label>
+    <input type="search" id="lbQ" placeholder="Oppure cerca per nome (es. panca, curl)" aria-label="Cerca esercizio" enterkeyhint="search"></div>
+    <div class="lib-count" id="lbN"></div><div class="lib-list" id="lbList"></div>
+    <button type="button" class="btn ghost" id="lbClose">Chiudi</button></div>`;
+  document.body.appendChild(o);
+  const sc=o.querySelector('#lbCat'),sz=o.querySelector('#lbZone'),sq=o.querySelector('#lbQ'),list=o.querySelector('#lbList');sc.value=cat;
+  const done=v=>{o.remove();res(v)};
+  function draw(){const q=norm(sq.value).trim();o.querySelector('#lbZoneW').hidden=sc.value!=='Stretching'||!!q;
+    let items;if(q){const w=q.split(' ');items=LIB.filter(r=>{const t=norm(r[4]+' '+r[5]+' '+r[1]);return w.every(x=>t.includes(x))})}
+    else items=LIB.filter(r=>r[1]===sc.value&&(sc.value!=='Stretching'||!sz.value||r[2]===sz.value));
+    o.querySelector('#lbN').textContent=items.length?items.length+' esercizi':'Nessun esercizio trovato.';
+    list.innerHTML=items.map(r=>`<button type="button" class="lib-row" data-id="${esc(r[3])}"><img loading="lazy" src="lib/${esc(r[3])}.webp" alt=""><span><b>${esc(r[4])}</b><small>${esc(r[5])}</small></span></button>`).join('')}
+  sc.onchange=()=>{UI.libCat=sc.value;draw();list.scrollIntoView({block:'nearest'})};sz.onchange=draw;sq.oninput=draw;
+  list.onclick=e=>{const b=e.target.closest('[data-id]');if(b)done(LIBM[b.dataset.id])};
+  o.querySelector('#lbClose').onclick=()=>done(null);o.addEventListener('click',e=>{if(e.target===o)done(null)});
+  draw()})}
+function schedaImgs(){const seen=new Set(),out=[];for(const d of S.days)for(const id of d.items){const ex=S.ex[id];const u=ex&&ex.img&&IMG[ex.img];if(u&&!seen.has(u)){seen.add(u);out.push({u,n:ex.name})}}
+  for(const id in S.ex){const ex=S.ex[id];const u=ex.img&&IMG[ex.img];if(u&&!seen.has(u)){seen.add(u);out.push({u,n:ex.name})}}return out}
+function pickSchedaImg(){return new Promise(res=>{const imgs=schedaImgs();const o=document.createElement('div');o.className='modal';
+  o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Immagini della scheda"><h3>Immagini della tua scheda</h3>
+    <div class="imggrid">${imgs.map((x,i)=>`<button type="button" data-i="${i}"><img src="${x.u}" alt="">${esc(x.n)}</button>`).join('')}</div>
+    <button type="button" class="btn ghost" id="siClose">Chiudi</button></div>`;
+  document.body.appendChild(o);const done=v=>{o.remove();res(v)};
+  o.querySelector('.imggrid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)done(imgs[+b.dataset.i].u)};
+  o.querySelector('#siClose').onclick=()=>done(null);o.addEventListener('click',e=>{if(e.target===o)done(null)})})}
+
 /* ---------- modifica esercizi ---------- */
 function editExercise(id,dayId){
   const isNew=!id;const ex=isNew?{name:'',group:'',sets:3,reps:'10',rest:null,note:'',img:null}:S.ex[id];const e=isNew?ex:effective(ex);
-  let newImg;const o=document.createElement('div');o.className='modal';
+  let newImg,libId=isNew?null:ex.lib||null;const o=document.createElement('div');o.className='modal';
+  const hasScheda=schedaImgs().length>0;
   o.innerHTML=`<form class="sheet" id="exForm" novalidate><h3>${isNew?'Nuovo esercizio':'Modifica esercizio'}</h3>
-    <label>Nome<input type="text" name="name" id="fName" value="${esc(ex.name)}" required></label>
-    <label>Gruppo muscolare<input type="text" name="group" id="fGroup" value="${esc(ex.group)}"></label>
+    ${isNew?`<button type="button" class="btn primary full" id="fLib">Scegli dalla libreria</button><p class="muted" style="margin:-4px 0 0;font-size:14px">Muscoli, cardio e stretching, con immagine. Oppure scrivilo qui sotto.</p>`:''}
+    <label>Nome<input type="text" name="name" id="fName" value="${esc(ex.name)}" required autocomplete="off"></label>
+    <div class="mprev" id="fMus" aria-live="polite"></div>
+    <label>Gruppo muscolare<input type="text" name="group" id="fGroup" value="${esc(ex.group)}" list="dlGroups" autocomplete="off"></label>
+    <datalist id="dlGroups">${GROUP_LIST.map(g=>`<option value="${g}">`).join('')}</datalist>
     <div class="grid3"><label>Serie<input type="text" inputmode="numeric" name="sets" id="fSets" value="${e.sets}"></label>
       <label>Ripetizioni<input type="text" name="reps" id="fReps" value="${esc(e.reps)}"></label>
       <label>Recupero<input type="text" inputmode="decimal" name="rest" id="fRest" placeholder="${fmtTime(S.settings.defRest)}" value="${e.rest==null?'':fmtTime(e.rest)}"></label></div>
     <p class="muted" style="margin:-6px 0 0;font-size:13px">Recupero: 2:30, oppure 90 (secondi). Vuoto = ${fmtTime(S.settings.defRest)}.</p>
     <label>Note<textarea name="note" id="fNote">${esc(e.note||'')}</textarea></label>
     <div class="photo"><span id="phPrev">${ex.img&&IMG[ex.img]?`<img src="${IMG[ex.img]}" alt="">`:''}</span>
+      <button type="button" class="btn small" id="phLib">Immagine dalla libreria</button>
+      ${hasScheda?'<button type="button" class="btn small" id="phScheda">Immagine dalla scheda</button>':''}
       <label class="btn small" style="display:inline-flex">Scegli o scatta foto<input type="file" accept="image/*" id="fPhoto" hidden></label>
-      ${ex.img?'<button type="button" class="btn small ghost danger" id="phDel">Togli foto</button>':''}</div>
+      <button type="button" class="btn small ghost danger" id="phDel" ${ex.img?'':'hidden'}>Togli immagine</button></div>
     <div class="sheet-btns"><button type="submit" class="btn primary">Salva</button><button type="button" class="btn ghost" id="fCancel">Annulla</button></div></form>`;
   document.body.appendChild(o);
+  const $f=s=>o.querySelector(s);
+  const showMus=()=>{const n=clean($f('#fName').value),g=clean($f('#fGroup').value);const L=libId&&LIBM[libId];
+    const m=n?(L&&keyOf(L.n)===keyOf(n)?{m:L.m}:inferMuscle(n,g)):null;
+    $f('#fMus').textContent=m?'Muscolo allenato: '+m.m+(m.gen?' (generico)':''):''};
+  const setImgPrev=u=>{newImg=u;$f('#phPrev').innerHTML=u?`<img src="${u}" alt="">`:'';$f('#phDel').hidden=!u};
+  $f('#fName').oninput=showMus;$f('#fGroup').oninput=showMus;showMus();
   o.addEventListener('click',ev=>{if(ev.target===o)o.remove()});
-  o.querySelector('#fCancel').onclick=()=>o.remove();
-  const del=o.querySelector('#phDel');if(del)del.onclick=()=>{newImg=null;o.querySelector('#phPrev').innerHTML='';del.remove()};
-  o.querySelector('#fPhoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{newImg=await resizeImage(f);o.querySelector('#phPrev').innerHTML=`<img src="${newImg}" alt="">`}catch(err){toast(err.message)}};
-  o.querySelector('#exForm').onsubmit=async ev=>{ev.preventDefault();
-    const v={name:clean(o.querySelector('#fName').value),group:clean(o.querySelector('#fGroup').value),sets:Math.max(1,parseInt(o.querySelector('#fSets').value,10)||1),
-      reps:clean(o.querySelector('#fReps').value)||'—',rest:parseRestInput(o.querySelector('#fRest').value),note:o.querySelector('#fNote').value.trim()};
+  $f('#fCancel').onclick=()=>o.remove();
+  $f('#phDel').onclick=()=>setImgPrev(null);
+  $f('#phLib').onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(!L)return;try{setImgPrev(await libImg(L.id))}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}};
+  const ps=$f('#phScheda');if(ps)ps.onclick=async()=>{const u=await pickSchedaImg();if(u)setImgPrev(u)};
+  const fl=$f('#fLib');if(fl)fl.onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(!L)return;
+    libId=L.id;$f('#fName').value=L.n;$f('#fGroup').value=L.g;
+    if(L.c==='C'){$f('#fSets').value=1;$f('#fReps').value='20 minuti'}else if(L.c==='S'){$f('#fSets').value=2;$f('#fReps').value='30 secondi'}
+    showMus();try{setImgPrev(await libImg(L.id))}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}};
+  $f('#fPhoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{setImgPrev(await resizeImage(f))}catch(err){toast(err.message)}};
+  $f('#exForm').onsubmit=async ev=>{ev.preventDefault();
+    const v={name:clean($f('#fName').value),group:clean($f('#fGroup').value),sets:Math.max(1,parseInt($f('#fSets').value,10)||1),
+      reps:clean($f('#fReps').value)||'—',rest:parseRestInput($f('#fRest').value),note:$f('#fNote').value.trim()};
     if(!v.name){toast('Scrivi il nome dell\'esercizio');return}
     o.remove();
+    const lib=libId&&LIBM[libId]&&keyOf(LIBM[libId].n)===keyOf(v.name)?libId:null;
     if(isNew){const nid=uid();S.ex[nid]={id:nid,k:keyOf(v.name),num:null,group:v.group,name:v.name,sets:v.sets,reps:v.reps,rest:v.rest,note:v.note,img:null,src:'manuale',linkNext:false};
+      if(lib)S.ex[nid].lib=lib;
       if(newImg){await setImg(nid,newImg);S.ex[nid].img=nid}dayById(dayId).items.push(nid);save();render();toast('Esercizio aggiunto');return}
-    ex.name=v.name;ex.group=v.group;
+    ex.name=v.name;ex.group=v.group;if(lib)ex.lib=lib;else delete ex.lib;
     if(newImg!==undefined){await setImg(ex.id,newImg);ex.img=newImg?ex.id:null}
     const ch={};['sets','reps','rest','note'].forEach(k=>{if((e[k]??null)!==(v[k]??null)&&!(k==='note'&&(e[k]||'')===v[k]))ch[k]=v[k]});
     if(Object.keys(ch).length){const r=await ask('Vale solo per oggi?',`Hai cambiato ${Object.keys(ch).map(k=>({sets:'serie',reps:'ripetizioni',rest:'recupero',note:'note'}[k])).join(', ')}.`,
@@ -572,7 +771,7 @@ function editExercise(id,dayId){
       if(r.v==='oggi'){S.ov[t]=S.ov[t]||{};S.ov[t][ex.id]=Object.assign(S.ov[t][ex.id]||{},ch)}
       else if(r.v==='sempre'){Object.assign(ex,ch);if(S.ov[t]&&S.ov[t][ex.id]){Object.keys(ch).forEach(k=>delete S.ov[t][ex.id][k]);if(!Object.keys(S.ov[t][ex.id]).length)delete S.ov[t][ex.id]}}}
     save();render();toast('Modifiche salvate')};
-  setTimeout(()=>o.querySelector(isNew?'#fName':'#fSets').focus(),50)}
+  if(!isNew)setTimeout(()=>$f('#fSets').focus(),50)}
 
 /* ---------- registrazione serie ---------- */
 function logSet(i){const ex=S.ex[UI.exId];if(!ex)return;const kg=parseNum($('#kg'+i).value),r=parseNum($('#rp'+i).value);
@@ -706,7 +905,7 @@ let PERSIST=false;
   const t=todayStr();Object.keys(S.ov).forEach(d=>{if(d<t)delete S.ov[d]});
   history.replaceState(snap(),'');render();keepAwake();
   try{if(navigator.storage&&navigator.storage.persist){PERSIST=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
-  if('serviceWorker'in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
+  if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
 </script>
 </body>
