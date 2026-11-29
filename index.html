@@ -138,9 +138,9 @@ h3{font:700 22px var(--font-d);margin:0}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--d3);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .steps{margin:0;padding-left:22px;display:grid;gap:6px}
 /* barra in basso */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.nav button{min-height:62px;background:none;border:0;color:var(--muted);font:600 13px/1.15 var(--font-b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-align:center}
+.nav button{min-height:62px;background:none;border:0;color:var(--muted);font:600 12px/1.15 var(--font-b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-align:center}
 .nav button[aria-current="page"]{color:var(--accent)}
 /* finestre */
 .modal{position:fixed;inset:0;z-index:40;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -168,6 +168,9 @@ h3{font:700 22px var(--font-d);margin:0}
 .lib-row img{width:84px;height:56px;object-fit:cover;border-radius:8px;background:#fff}
 .lib-row b{display:block;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .lib-row small{display:block;color:var(--accent);font-size:13px;font-weight:600;margin-top:2px}
+.libctl label{display:grid;gap:5px;font-weight:600;font-size:14px;color:var(--muted)}
+.libctl select,.libctl input[type=search]{font:16px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);width:100%;min-height:46px}
+.libhero{background:#fff;border-radius:16px;border:1px solid var(--line);overflow:hidden;display:flex;justify-content:center}.libhero img{width:100%;max-width:420px;aspect-ratio:3/2;object-fit:contain}
 .lib-count{font-size:13px;color:var(--muted)}
 .imggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .imggrid button{display:grid;gap:4px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:12px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
@@ -231,6 +234,8 @@ details.reels .card{padding:12px}
 <nav class="nav" aria-label="Sezioni">
   <button type="button" data-a="tab" data-v="allena" id="nav-allena">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Allenamento</button>
+  <button type="button" data-a="tab" data-v="libreria" id="nav-libreria">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5v15M9.5 4.5v15M14 5.5l4.5 13.5"/></svg>Libreria</button>
   <button type="button" data-a="tab" data-v="storico" id="nav-storico">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16M5.5 15.5l4-5 3.5 3 5.5-7.5"/></svg>Progressi</button>
   <button type="button" data-a="tab" data-v="reel" id="nav-reel">
@@ -564,11 +569,11 @@ function parseScheda(html,base,imgs){
   return{meta,days:out,count:out.reduce((a,d)=>a+d.items.length,0),imgFound,imgWanted}}
 
 /* ---------- navigazione ---------- */
-const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null,reelCat:''};
+const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null,reelCat:'',libSel:null,libQ:'',libZone:''};
 function go(p,push=true){Object.assign(UI,p);if(push)history.pushState(snap(),'');render();window.scrollTo(0,0)}
-const snap=()=>({tab:UI.tab,dayId:UI.dayId,exId:UI.exId,histKey:UI.histKey});
+const snap=()=>({tab:UI.tab,dayId:UI.dayId,exId:UI.exId,histKey:UI.histKey,libSel:UI.libSel});
 window.addEventListener('popstate',e=>{if(!$('#timer').hidden){closeTimer(true);return}const m=document.querySelector('.modal');if(m){m.remove()}
-  Object.assign(UI,{tab:'allena',dayId:null,exId:null,histKey:null},e.state||{});UI.edit=false;render()});
+  Object.assign(UI,{tab:'allena',dayId:null,exId:null,histKey:null,libSel:null},e.state||{});UI.edit=false;render()});
 
 /* ---------- viste ---------- */
 const BACK='<button type="button" class="iconbtn" data-a="back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
@@ -770,15 +775,45 @@ function vReel(){
   const nv=Object.keys(VIDS).filter(id=>S.reels.some(r=>r.id===id));const tot=nv.reduce((a,id)=>a+VIDS[id],0);
   h+=`<p class="meta" style="margin-top:16px">${S.reels.length} reel · ${nv.length?nv.length+' video salvati sul telefono ('+fmtMB(tot)+')':'nessun video salvato sul telefono'}. I video non vanno nel backup: restano link e note.</p>`;
   return h}
+/* ---------- libreria come sezione ---------- */
+const libCatNow=()=>UI.libCat&&GROUP_LIST.includes(UI.libCat)?UI.libCat:'Pettorali';
+function libItems(){const q=norm(UI.libQ).trim();const c=libCatNow();
+  if(q){const w=q.split(' ');return LIB.filter(r=>{const t=norm(r[4]+' '+r[5]+' '+r[6]+' '+r[1]+' '+r[3].replace(/[_-]/g,' '));return w.every(x=>t.includes(x))})}
+  return LIB.filter(r=>r[1]===c&&(c!=='Stretching'||!UI.libZone||r[2]===UI.libZone))}
+function libRows(){const items=libItems();
+  return`<div class="lib-count">${items.length?items.length+' esercizi':'Nessun esercizio trovato.'}</div><div class="lib-list">${items.map(r=>`<button type="button" class="lib-row" data-a="libex" data-v="${esc(r[3])}"><img loading="lazy" src="lib/${esc(r[3])}.webp" alt=""><span><b>${esc(r[4])}</b><small>${esc(r[5])}${(n=>n?' · ▶ '+n+' reel':'')(reelsFor(keyOf(r[4]),r[1],r[3]).length)}</small></span></button>`).join('')}</div>`}
+function vLib(){const c=libCatNow();const q=!!clean(UI.libQ);
+  return`<header class="top"><div class="top-title"><span class="eyebrow">${LIB.length} esercizi con immagine</span><h1>Libreria</h1></div></header>
+  <div class="stack libctl"><label>Categoria<select id="lbtCat">${GROUP_LIST.map(g=>`<option ${g===c?'selected':''}>${g}</option>`).join('')}</select></label>
+    <label ${c!=='Stretching'||q?'hidden':''} id="lbtZoneW">Zona<select id="lbtZone"><option value="">Tutte le zone</option>${LIB_ZONES.map(z=>`<option ${z===UI.libZone?'selected':''}>${z}</option>`).join('')}</select></label>
+    <input type="search" id="lbtQ" value="${esc(UI.libQ)}" placeholder="Oppure cerca per nome (es. panca, curl)" aria-label="Cerca esercizio" enterkeyhint="search"></div>
+  <div id="lbtList" style="margin-top:12px">${libRows()}</div>`}
+function vLibEx(){const r=LIB.find(x=>x[3]===UI.libSel);const k=keyOf(r[4]);const rs=reelsFor(k,r[1],r[3]);
+  const inS=[];for(const d of S.days)for(const id of d.items){const ex=S.ex[id];if(ex&&ex.k===k)inS.push(d.name)}
+  return`<header class="top">${BACK}<div class="top-title"><span class="eyebrow">${esc(r[1])}${r[2]?' · '+esc(r[2]):''}</span><h1>${esc(r[4])}</h1></div></header>
+  <div class="libhero"><img src="lib/${esc(r[3])}.webp" alt=""></div>
+  <div class="musc" style="margin-top:12px"><span class="eyebrow">Muscolo allenato</span><b>${esc(r[5])}</b>${r[6]?`<span class="sec">Anche: ${esc(r[6].toLowerCase())}</span>`:''}</div>
+  ${inS.length?`<p class="muted" style="margin:10px 0 0">Già nella tua scheda: ${esc([...new Set(inS)].join(', '))}</p>`:''}
+  <button type="button" class="btn primary full" style="margin-top:14px" data-a="libadd" data-v="${esc(r[3])}">+ Aggiungi a un giorno</button>
+  <h2>Reel${rs.length?' ('+rs.length+')':''}</h2><div class="stack">${rs.map(reelCard).join('')}
+    <button type="button" class="btn ghost" data-a="rnew" data-v="${esc(r[1])}|lib:${esc(r[3])}">+ Aggiungi reel</button></div>`}
+async function addLibToDay(libId){const L=LIBM[libId];if(!L)return;
+  const field='font:16px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;min-height:46px';
+  const r=await ask('Aggiungi a quale giorno?',`<p style="margin:0">«${esc(L.n)}»</p><select name="d" aria-label="Giorno" style="${field}">${S.days.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}<option value="__new">+ Nuovo giorno…</option></select>`,[{label:'Continua',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
+  if(!r.v)return;let dayId=r.f.d;
+  if(dayId==='__new'){const n=await ask('Nuovo giorno',`<input type="text" name="n" placeholder="Es. Addome, Cardio, Giorno 4" aria-label="Nome del giorno" style="${field}">`,[{label:'Crea',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
+    const nm=clean(n.f.n);if(!n.v||!nm)return;const d={id:uid(),name:nm,src:'manuale',items:[],notes:[]};S.days.push(d);save();dayId=d.id}
+  if(!dayById(dayId))return;editExercise(null,dayId,L)}
 function render(){
   let h;
   if(UI.tab==='allena'){if(UI.exId&&!S.ex[UI.exId])UI.exId=null;if(UI.dayId&&!dayById(UI.dayId))UI.dayId=null;
     h=UI.exId?vExercise():UI.dayId?vDay():vHome()}
   else if(UI.tab==='storico')h=UI.histKey?vHistEx():vHist();
   else if(UI.tab==='reel')h=vReel();
+  else if(UI.tab==='libreria'){if(UI.libSel&&!LIBM[UI.libSel])UI.libSel=null;h=UI.libSel?vLibEx():vLib()}
   else h=vAltro();
   $('#main').innerHTML=h;
-  ['allena','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+  ['allena','libreria','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 
 /* ---------- finestre ---------- */
 function ask(title,body,buttons){return new Promise(res=>{const o=document.createElement('div');o.className='modal';
@@ -826,7 +861,7 @@ function pickSchedaImg(){return new Promise(res=>{const imgs=schedaImgs();const 
   o.querySelector('#siClose').onclick=()=>done(null);o.addEventListener('click',e=>{if(e.target===o)done(null)})})}
 
 /* ---------- modifica esercizi ---------- */
-function editExercise(id,dayId){
+function editExercise(id,dayId,preLib){
   const isNew=!id;const ex=isNew?{name:'',group:'',sets:3,reps:'10',rest:null,note:'',img:null}:S.ex[id];const e=isNew?ex:effective(ex);
   let newImg,libId=isNew?null:ex.lib||null;const o=document.createElement('div');o.className='modal';
   const hasScheda=schedaImgs().length>0;
@@ -859,10 +894,12 @@ function editExercise(id,dayId){
   $f('#phDel').onclick=()=>setImgPrev(null);
   $f('#phLib').onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(!L)return;try{setImgPrev(await libImg(L.id))}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}};
   const ps=$f('#phScheda');if(ps)ps.onclick=async()=>{const u=await pickSchedaImg();if(u)setImgPrev(u)};
-  const fl=$f('#fLib');if(fl)fl.onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(!L)return;
+  const applyLib=async L=>{
     libId=L.id;$f('#fName').value=L.n;$f('#fGroup').value=L.g;
     if(L.c==='C'){$f('#fSets').value=1;$f('#fReps').value='20 minuti'}else if(L.c==='S'){$f('#fSets').value=2;$f('#fReps').value='30 secondi'}
     showMus();try{setImgPrev(await libImg(L.id))}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}};
+  const fl=$f('#fLib');if(fl)fl.onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(L)applyLib(L)};
+  if(preLib)applyLib(preLib);
   $f('#fPhoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{setImgPrev(await resizeImage(f))}catch(err){toast(err.message)}};
   $f('#exForm').onsubmit=async ev=>{ev.preventDefault();
     const v={name:clean($f('#fName').value),group:clean($f('#fGroup').value),sets:Math.max(1,parseInt($f('#fSets').value,10)||1),
@@ -1058,8 +1095,10 @@ async function undoRestore(){const p=await DB.get('prev');if(!p)return;const r=a
 
 /* ---------- azioni ---------- */
 const ACT={
-  tab:v=>{UI.edit=false;go({tab:v,dayId:null,exId:null,histKey:null})},
-  back:()=>{if(history.state&&(history.state.dayId||history.state.exId||history.state.histKey))history.back();else go({dayId:UI.exId?UI.dayId:null,exId:null,histKey:null},false)},
+  tab:v=>{UI.edit=false;go({tab:v,dayId:null,exId:null,histKey:null,libSel:null})},
+  libex:v=>go({libSel:v}),
+  libadd:v=>addLibToDay(v),
+  back:()=>{if(history.state&&(history.state.dayId||history.state.exId||history.state.histKey||history.state.libSel))history.back();else go({dayId:UI.exId?UI.dayId:null,exId:null,histKey:null,libSel:null},false)},
   day:v=>{UI.edit=false;go({dayId:v,exId:null})},
   ex:v=>{const d=dayOf(v);go({exId:v,dayId:d?d.id:UI.dayId})},
   exr:v=>{const d=dayOf(v);history.replaceState(Object.assign(snap(),{exId:v}),'');go({exId:v,dayId:d?d.id:UI.dayId},false)},
@@ -1093,13 +1132,16 @@ const ACT={
   bshare:()=>backupShare(),
   bdl:()=>backupDownload(),
   undorestore:()=>undoRestore(),
-  rnew:v=>{const[f,exId]=String(v||'').split('|');document.querySelectorAll('.modal.rlist').forEach(x=>x.remove());editReel(null,{fascia:f||'',fasce:f?[f]:[],fromEx:exId||null})},
+  rnew:v=>{const[f,exId]=String(v||'').split('|');document.querySelectorAll('.modal.rlist').forEach(x=>x.remove());
+    if(exId&&exId.startsWith('lib:')){const L=LIB.find(x=>x[3]===exId.slice(4));if(L){const fs=fasceOfLib(L);editReel(null,{fascia:fs[0],fasce:fs,exk:keyOf(L[4]),exn:L[4],exlib:L[3]});return}}
+    editReel(null,{fascia:f||'',fasce:f?[f]:[],fromEx:exId||null})},
   rlist:v=>showReels(v),
   redit:v=>{document.querySelectorAll('.modal.rlist').forEach(x=>x.remove());editReel(v)},
   rplay:v=>playVideo(v)
 };
 document.addEventListener('click',e=>{ensureAudio();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='lbtQ'){UI.libQ=t.value;const l=$('#lbtList');if(l)l.innerHTML=libRows();const z=$('#lbtZoneW');if(z)z.hidden=libCatNow()!=='Stretching'||!!clean(UI.libQ)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='lbtCat'){UI.libCat=t.value;UI.libQ='';UI.libZone='';render();return}if(t.id==='lbtZone'){UI.libZone=t.value;render();return}if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('num')){e.preventDefault();const m=t.id.match(/^(kg|rp)(\d+)$/);if(!m)return;if(m[1]==='kg')$('#rp'+m[2]).focus();else logSet(+m[2])}});
 $('#fImport').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';onImport(f)});
 $('#fRestore').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';onRestore(f)});
