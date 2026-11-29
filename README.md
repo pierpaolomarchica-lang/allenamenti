@@ -12,3 +12,6 @@ Sito: https://pierpaolomarchica-lang.github.io/allenamenti/
 
 ## Libreria esercizi
 Le immagini in `lib/` vengono da [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), rilasciato con licenza Unlicense (pubblico dominio). Nomi italiani e muscoli allenati sono stati scritti per questa app.
+
+## Reel
+Sezione «Reel»: link (Instagram, TikTok, YouTube) con titolo e nota, divisi per gruppo muscolare, Cardio e Stretching. Un reel compare su tutti gli esercizi di quel gruppo (scheda e libreria) oppure su un esercizio preciso. Per i preferiti si può salvare un video corto sul telefono (IndexedDB), visibile offline. I video non entrano nel backup: solo link e note.

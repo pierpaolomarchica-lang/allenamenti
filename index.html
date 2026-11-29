@@ -138,9 +138,9 @@ h3{font:700 22px var(--font-d);margin:0}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--d3);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .steps{margin:0;padding-left:22px;display:grid;gap:6px}
 /* barra in basso */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.nav button{min-height:62px;background:none;border:0;color:var(--muted);font:600 13px var(--font-b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.nav button{min-height:62px;background:none;border:0;color:var(--muted);font:600 13px/1.15 var(--font-b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-align:center}
 .nav button[aria-current="page"]{color:var(--accent)}
 /* finestre */
 .modal{position:fixed;inset:0;z-index:40;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -175,6 +175,21 @@ h3{font:700 22px var(--font-d);margin:0}
 .sheet .sticky-top{position:sticky;top:-20px;background:var(--surface);z-index:1;display:grid;gap:10px;padding:4px 0 8px}
 .toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.rec{background:var(--rec);color:#111}
+/* reel */
+.reel{display:grid;gap:8px}
+.reel-h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.reel-h b{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.reel-sub{font-size:13px;color:var(--accent);font-weight:600}
+.reel-note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--d3);border-radius:10px;padding:8px 10px;font-size:15px}
+.reel .row>.btn{flex:1 1 110px}
+a.btn{text-decoration:none}
+details.reels{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
+details.reels summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer}
+details.reels .stack{padding-bottom:12px}
+details.reels .card{padding:12px}
+.vbox{width:100%;max-width:560px;display:grid;gap:10px;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));align-self:center}
+.vbox video{width:100%;max-height:78vh;background:#000;border-radius:12px}
+.vbox .btn{background:#fff;color:#111}
 /* timer */
 .timer{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center;user-select:none;-webkit-user-select:none;
   background:var(--t-run);color:#FFFFFF;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -203,6 +218,8 @@ h3{font:700 22px var(--font-d);margin:0}
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Allenamento</button>
   <button type="button" data-a="tab" data-v="storico" id="nav-storico">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16M5.5 15.5l4-5 3.5 3 5.5-7.5"/></svg>Progressi</button>
+  <button type="button" data-a="tab" data-v="reel" id="nav-reel">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Reel</button>
   <button type="button" data-a="tab" data-v="altro" id="nav-altro">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Scheda e backup</button>
 </nav>
@@ -248,8 +265,8 @@ const DB={db:null,
   del(k){if(!this.db){delete MEM[k];return Promise.resolve()}return this.tx('readwrite',s=>s.delete(k))},
   keys(){return this.db?this.tx('readonly',s=>s.getAllKeys()).then(k=>k||[]):Promise.resolve(Object.keys(MEM))}
 };
-function emptyState(){return {v:1,plan:null,days:[],ex:{},ov:{},log:[],settings:{defRest:90,sound:true,vib:true,awake:true},lastBackup:null}}
-function normalize(st){const e=emptyState();const s=Object.assign(e,st||{});s.settings=Object.assign(emptyState().settings,s.settings||{});s.days=s.days||[];s.ex=s.ex||{};s.ov=s.ov||{};s.log=s.log||[];return s}
+function emptyState(){return {v:1,plan:null,days:[],ex:{},ov:{},log:[],reels:[],settings:{defRest:90,sound:true,vib:true,awake:true},lastBackup:null}}
+function normalize(st){const e=emptyState();const s=Object.assign(e,st||{});s.settings=Object.assign(emptyState().settings,s.settings||{});s.days=s.days||[];s.ex=s.ex||{};s.ov=s.ov||{};s.log=s.log||[];s.reels=Array.isArray(s.reels)?s.reels:[];return s}
 let S=emptyState();
 const IMG={};
 let saveT=null;
@@ -401,6 +418,17 @@ function inferMuscle(name,group){
 function muscleOf(ex){const L=ex.lib&&LIBM[ex.lib];if(L&&keyOf(L.n)===keyOf(ex.name))return{m:L.m,s:L.s,gen:false};return inferMuscle(ex.name,ex.group)}
 const capFirst=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
+/* ---------- fascia muscolare (sezione dei reel): ricavata dal muscolo principale ---------- */
+const FASCE=[[/pettoral/,'Pettorali'],[/dorsal|romboid/,'Dorsali'],[/cuffia|rotator/,'Rotatori spalla'],[/deltoid/,'Spalle'],[/trapezi/,'Trapezi'],
+  [/bicipit|brachial|brachioradial/,'Bicipiti'],[/tricipit/,'Tricipiti'],[/avambracc/,'Avambracci'],[/addom|obliqu|trasvers|retto dell/,'Addominali'],
+  [/erettori|lombar|catena posterior/,'Lombari'],[/quadricip/,'Quadricipiti'],[/femoral/,'Femorali'],[/glute/,'Glutei'],[/adduttor/,'Adduttori'],[/polpacc|soleo|gastrocnem/,'Polpacci']];
+function fasciaOfMuscle(m){if(!m)return null;const t=norm(m.m);
+  if(/^ cardio/.test(t))return'Cardio';if(/^ (allungamento|rilascio|mobilita)/.test(t))return'Stretching';
+  let best=null,bi=1e9;for(const[re,f]of FASCE){const i=t.search(re);if(i>=0&&i<bi){bi=i;best=f}}return best}
+function fasciaOf(ex){const L=ex.lib&&LIBM[ex.lib];if(L&&keyOf(L.n)===keyOf(ex.name))return L.g;return fasciaOfMuscle(muscleOf(ex))}
+const reelsFor=(k,f)=>S.reels.filter(r=>r.exk?r.exk===k:(f&&r.fascia===f));
+const VIDS={};
+
 /* ---------- lettura file: MHTML, ZIP, HTML, immagini ---------- */
 function bytesToBin(u8){let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return s}
 function binToBytes(s){const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
@@ -493,7 +521,7 @@ function parseScheda(html,base,imgs){
   return{meta,days:out,count:out.reduce((a,d)=>a+d.items.length,0),imgFound,imgWanted}}
 
 /* ---------- navigazione ---------- */
-const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null};
+const UI={tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null,reelCat:''};
 function go(p,push=true){Object.assign(UI,p);if(push)history.pushState(snap(),'');render();window.scrollTo(0,0)}
 const snap=()=>({tab:UI.tab,dayId:UI.dayId,exId:UI.exId,histKey:UI.histKey});
 window.addEventListener('popstate',e=>{if(!$('#timer').hidden){closeTimer(true);return}const m=document.querySelector('.modal');if(m){m.remove()}
@@ -526,7 +554,7 @@ function muLine(ex){const m=muscleOf(ex);return m?`<div class="mu${m.gen?' gen':
 function muBlock(ex){const m=muscleOf(ex);if(!m)return'';return`<div class="musc"><span class="eyebrow">Muscolo allenato</span><b class="${m.gen?'gen':''}">${esc(m.m)}</b>${m.s?`<span class="sec">Anche: ${esc(m.s.toLowerCase())}</span>`:''}</div>`}
 function exCard(id){const ex=S.ex[id];if(!ex)return'';const e=effective(ex);const done=todayLogs(id).length;
   const card=`<button type="button" class="ex" ${UI.edit?'tabindex="-1"':`data-a="ex" data-v="${id}"`}>${thumb(ex)}
-    <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>${muLine(ex)}
+    <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>${muLine(ex)}${(n=>n?`<span class="chip acc" style="margin-top:4px">▶ ${n} reel</span>`:'')(reelsFor(ex.k,fasciaOf(ex)).length)}
     <div class="tg">${e.sets} × ${esc(e.reps)} · rec ${e.rest==null?'<span class="muted">'+fmtTime(S.settings.defRest)+'*</span>':fmtTime(e.rest)}${e._ov?' <span class="chip warn">oggi</span>':''}</div></div>
     <div class="prog ${done>=e.sets?'done':''}">${done?done+'/'+e.sets:''}</div></button>`;
   if(!UI.edit)return card;
@@ -569,6 +597,7 @@ function vExercise(){
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
     ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>`;
   if(e.note)h+=`<div class="note" style="margin-top:12px">${esc(e.note)}</div>`;
+  h+=reelBlock(ex);
   if(g.length>1)h+=`<div class="ss" style="margin-top:12px"><span class="ss-label">Superserie ${gi+1} di ${g.length}</span><div>${g.map(id=>id===ex.id?`<b>${esc(S.ex[id].name)}</b>`:esc(S.ex[id].name)).join(' → ')}</div></div>`;
   h+=`<div class="sets" style="margin-top:16px"><div class="sethead"><span>#</span><span>Kg</span><span>Ripetizioni</span><span></span></div>`;
   for(let i=0;i<rows;i++){const lg=logs.find(l=>l.s===i);const v=prefill(ex,i,lg,prev);
@@ -648,6 +677,7 @@ function vAltro(){
   <h2>Backup</h2><div class="card stack">
     <p style="margin:0" class="muted">I dati sono salvati solo su questo telefono. ${S.lastBackup?'Ultimo backup: '+new Date(S.lastBackup).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+'.':'Nessun backup ancora.'}</p>
     <button type="button" class="btn primary full" data-a="bshare">Salva backup su Google Drive</button>
+    ${S.reels.length?`<p style="margin:0;font-size:14px" class="muted">Il backup contiene i ${S.reels.length} reel con link e note. I video salvati sul telefono non ci sono (troppo pesanti).</p>`:''}
     <div class="row"><button type="button" class="btn" data-a="bdl">Scarica file</button><button type="button" class="btn" data-a="restore">Ripristina backup</button></div>
     ${HAS_PREV?'<button type="button" class="btn ghost full" data-a="undorestore">Annulla l\'ultimo ripristino</button>':''}</div>
   <h2>Timer e schermo</h2><div class="card">
@@ -659,14 +689,46 @@ function vAltro(){
   <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
   <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${Object.keys(S.ex).length} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
   return h}
+function reelCard(r){const v=VIDS[r.id]!=null;
+  return`<div class="card reel"><div class="reel-h"><b>${esc(r.title||'Reel')}</b>${v?'<span class="chip good">★ offline</span>':''}</div>
+    <div class="reel-sub">${esc(r.fascia||'')}${r.exk?' · '+esc(r.exn||''):''}</div>
+    ${r.note?`<div class="reel-note">${esc(r.note)}</div>`:''}
+    <div class="row">${v?`<button type="button" class="btn small primary" data-a="rplay" data-v="${r.id}">▶ Guarda video</button>`:''}
+      ${r.url?`<a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener">Apri link ↗</a>`:''}
+      <button type="button" class="btn small ghost" data-a="redit" data-v="${r.id}">Modifica</button></div></div>`}
+function reelBlock(ex){const f=fasciaOf(ex);const rs=reelsFor(ex.k,f);
+  if(!rs.length)return`<div class="row" style="margin-top:10px"><button type="button" class="btn small ghost" data-a="rnew" data-v="${esc(f||'')}|${ex.id}">+ Aggiungi reel${f?' per '+esc(f):''}</button></div>`;
+  return`<details class="reels"><summary>▶ ${rs.length} reel${f?' · '+esc(f):''}</summary><div class="stack">${rs.map(reelCard).join('')}
+    <button type="button" class="btn small ghost" data-a="rnew" data-v="${esc(f||'')}|${ex.id}">+ Aggiungi reel</button></div></details>`}
+const fmtMB=b=>b<1048576?'meno di 1 MB':(b/1048576).toLocaleString('it-IT',{maximumFractionDigits:b<10485760?1:0})+' MB';
+function vReel(){
+  const cnt={};S.reels.forEach(r=>cnt[r.fascia]=(cnt[r.fascia]||0)+1);const cat=UI.reelCat||'';
+  let h=`<header class="top"><div class="top-title"><span class="eyebrow">Video e note</span><h1>Reel</h1></div>
+    <button type="button" class="btn small primary" data-a="rnew" data-v="${esc(cat)}|">+ Nuovo</button></header>`;
+  if(!S.reels.length)return h+`<div class="card stack"><h3>I tuoi reel di esercizi</h3><ol class="steps">
+    <li>Su Instagram o TikTok tocca «Condividi» → «Copia link».</li><li>Qui tocca «+ Nuovo», incolla il link, scegli la sezione (muscolo, Cardio o Stretching) e scrivi una nota.</li>
+    <li>Il reel compare su tutti gli esercizi di quella sezione, della scheda e della libreria.</li>
+    <li>Per i preferiti puoi salvare il video sul telefono: si guarda anche senza internet.</li></ol>
+    <p class="muted" style="margin:0">Le note si leggono sempre, anche offline. I link si aprono solo con internet.</p>
+    <button type="button" class="btn primary full" data-a="rnew" data-v="|">+ Nuovo reel</button></div>`;
+  h+=`<div><label class="muted" style="display:grid;gap:5px;font-weight:600;font-size:14px">Sezione
+    <select id="rCat" style="font:16px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);width:100%;min-height:46px">
+    <option value="">Tutte le sezioni (${S.reels.length})</option>${GROUP_LIST.map(g=>`<option value="${g}" ${g===cat?'selected':''}>${g}${cnt[g]?' ('+cnt[g]+')':''}</option>`).join('')}</select></label></div>`;
+  const groups=GROUP_LIST.filter(g=>(!cat||g===cat)&&cnt[g]);
+  if(!groups.length)h+=`<p class="muted">Nessun reel in questa sezione.</p>`;
+  groups.forEach(g=>{h+=`<h2>${esc(g)}</h2><div class="stack">${S.reels.filter(r=>r.fascia===g).sort((a,b)=>(b.exk?0:1)-(a.exk?0:1)||a.t-b.t).map(reelCard).join('')}</div>`});
+  const nv=Object.keys(VIDS).filter(id=>S.reels.some(r=>r.id===id));const tot=nv.reduce((a,id)=>a+VIDS[id],0);
+  h+=`<p class="meta" style="margin-top:16px">${S.reels.length} reel · ${nv.length?nv.length+' video salvati sul telefono ('+fmtMB(tot)+')':'nessun video salvato sul telefono'}. I video non vanno nel backup: restano link e note.</p>`;
+  return h}
 function render(){
   let h;
   if(UI.tab==='allena'){if(UI.exId&&!S.ex[UI.exId])UI.exId=null;if(UI.dayId&&!dayById(UI.dayId))UI.dayId=null;
     h=UI.exId?vExercise():UI.dayId?vDay():vHome()}
   else if(UI.tab==='storico')h=UI.histKey?vHistEx():vHist();
+  else if(UI.tab==='reel')h=vReel();
   else h=vAltro();
   $('#main').innerHTML=h;
-  ['allena','storico','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+  ['allena','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 
 /* ---------- finestre ---------- */
 function ask(title,body,buttons){return new Promise(res=>{const o=document.createElement('div');o.className='modal';
@@ -698,7 +760,7 @@ function pickLib(group){return new Promise(res=>{
     let items;if(q){const w=q.split(' ');items=LIB.filter(r=>{const t=norm(r[4]+' '+r[5]+' '+r[1]);return w.every(x=>t.includes(x))})}
     else items=LIB.filter(r=>r[1]===sc.value&&(sc.value!=='Stretching'||!sz.value||r[2]===sz.value));
     o.querySelector('#lbN').textContent=items.length?items.length+' esercizi':'Nessun esercizio trovato.';
-    list.innerHTML=items.map(r=>`<button type="button" class="lib-row" data-id="${esc(r[3])}"><img loading="lazy" src="lib/${esc(r[3])}.webp" alt=""><span><b>${esc(r[4])}</b><small>${esc(r[5])}</small></span></button>`).join('')}
+    list.innerHTML=items.map(r=>`<button type="button" class="lib-row" data-id="${esc(r[3])}"><img loading="lazy" src="lib/${esc(r[3])}.webp" alt=""><span><b>${esc(r[4])}</b><small>${esc(r[5])}${(n=>n?' · ▶ '+n+' reel':'')(reelsFor(keyOf(r[4]),r[1]).length)}</small></span></button>`).join('')}
   sc.onchange=()=>{UI.libCat=sc.value;draw();list.scrollIntoView({block:'nearest'})};sz.onchange=draw;sq.oninput=draw;
   list.onclick=e=>{const b=e.target.closest('[data-id]');if(b)done(LIBM[b.dataset.id])};
   o.querySelector('#lbClose').onclick=()=>done(null);o.addEventListener('click',e=>{if(e.target===o)done(null)});
@@ -771,6 +833,76 @@ function editExercise(id,dayId){
       else if(r.v==='sempre'){Object.assign(ex,ch);if(S.ov[t]&&S.ov[t][ex.id]){Object.keys(ch).forEach(k=>delete S.ov[t][ex.id][k]);if(!Object.keys(S.ov[t][ex.id]).length)delete S.ov[t][ex.id]}}}
     save();render();toast('Modifiche salvate')};
   if(!isNew)setTimeout(()=>$f('#fSets').focus(),50)}
+
+/* ---------- reel: modifica, video offline ---------- */
+function reelExOptions(f){if(!f)return{sch:[],lib:[]};const seen=new Set(),sch=[],lib=[];
+  for(const d of S.days)for(const id of d.items){const ex=S.ex[id];if(ex&&!seen.has(ex.k)&&fasciaOf(ex)===f){seen.add(ex.k);sch.push({k:ex.k,n:ex.name})}}
+  LIB.forEach(r=>{const k=keyOf(r[4]);if(r[1]===f&&!seen.has(k)){seen.add(k);lib.push({k,n:r[4]})}});return{sch,lib}}
+function normUrl(u){u=clean(u);if(!u)return'';const m=u.match(/https?:\/\/\S+/i);if(m)return m[0];return/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)?'https://'+u:''}
+function editReel(id,pre){
+  const isNew=!id;const r=isNew?Object.assign({title:'',url:'',note:'',fascia:'',exk:null,exn:''},pre||{}):S.reels.find(x=>x.id===id);if(!r)return;
+  let newVid,delVid=false;const o=document.createElement('div');o.className='modal';
+  o.innerHTML=`<form class="sheet" id="rForm" novalidate><h3>${isNew?'Nuovo reel':'Modifica reel'}</h3>
+    <label>Link (Instagram, TikTok, YouTube…)<input type="text" inputmode="url" name="url" id="rUrl" value="${esc(r.url)}" placeholder="Incolla qui il link" autocomplete="off"></label>
+    <label>Titolo<input type="text" name="title" id="rTitle" value="${esc(r.title)}" placeholder="Es. Panca: posizione delle scapole" autocomplete="off"></label>
+    <label>Sezione<select id="rFascia"><option value="">Scegli…</option>${GROUP_LIST.map(g=>`<option ${g===r.fascia?'selected':''}>${g}</option>`).join('')}</select></label>
+    <label>Solo per un esercizio (facoltativo)<select id="rEx"></select></label>
+    <p class="muted" style="margin:-8px 0 0;font-size:13px" id="rExHelp"></p>
+    <label>Nota (si legge anche senza internet)<textarea id="rNote" placeholder="Cosa ricordare: tecnica, errori da evitare…">${esc(r.note)}</textarea></label>
+    <div class="card" style="padding:12px;display:grid;gap:8px;background:var(--bg)"><b style="color:var(--fg)">Video sul telefono (preferito)</b>
+      <span class="muted" id="rVidInfo" style="font-size:14px;font-weight:400"></span>
+      <div class="row"><label class="btn small" style="display:inline-flex;flex:1 1 140px">Scegli video dal telefono<input type="file" accept="video/*" id="rVid" hidden></label>
+      <button type="button" class="btn small ghost danger" id="rVidDel" hidden>Togli video</button></div></div>
+    <div class="sheet-btns"><button type="submit" class="btn primary">Salva</button><button type="button" class="btn ghost" id="rCancel">Annulla</button>
+      ${isNew?'':'<button type="button" class="btn ghost danger" id="rDel">Elimina reel</button>'}</div></form>`;
+  document.body.appendChild(o);const $f=s=>o.querySelector(s);
+  const fillEx=()=>{const f=$f('#rFascia').value;const{sch,lib}=reelExOptions(f);const cur=r.exk;
+    const opt=x=>`<option value="${esc(x.k)}" ${x.k===cur?'selected':''}>${esc(x.n)}</option>`;
+    let h=`<option value="">${f?'Tutti gli esercizi di '+esc(f):'Prima scegli la sezione'}</option>`;
+    if(cur&&!sch.concat(lib).some(x=>x.k===cur))h+=`<option value="${esc(cur)}" selected>${esc(r.exn||cur)}</option>`;
+    if(sch.length)h+=`<optgroup label="Dalla tua scheda">${sch.map(opt).join('')}</optgroup>`;
+    if(lib.length)h+=`<optgroup label="Dalla libreria">${lib.map(opt).join('')}</optgroup>`;
+    $f('#rEx').innerHTML=h;$f('#rEx').disabled=!f;
+    $f('#rExHelp').textContent=f?'Se lasci «Tutti», il reel compare su ogni esercizio di '+f+'.':''};
+  const showVid=()=>{const has=!delVid&&(newVid||VIDS[r.id]!=null);
+    $f('#rVidInfo').textContent=newVid?'Nuovo video: '+(newVid.name||'video')+' · '+fmtMB(newVid.size):has?'Video salvato · '+fmtMB(VIDS[r.id]||0)+'. Si guarda anche senza internet.':'Nessun video. Puoi scegliere un video corto già salvato sul telefono (non va nel backup).';
+    $f('#rVidDel').hidden=!has};
+  $f('#rFascia').onchange=()=>{r.exk=null;fillEx()};fillEx();showVid();
+  $f('#rVid').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+    if(f.size>80*1048576){const a=await ask('Video pesante',`Questo video è di ${fmtMB(f.size)}. Sul telefono occupa spazio: meglio video corti (meno di 30 MB).`,[{label:'Salvalo lo stesso',value:1},{label:'Annulla',value:null,cls:'ghost'}]);if(!a.v)return}
+    newVid=f;delVid=false;showVid()};
+  $f('#rVidDel').onclick=()=>{newVid=null;delVid=true;showVid()};
+  $f('#rCancel').onclick=()=>o.remove();
+  o.addEventListener('click',ev=>{if(ev.target===o)o.remove()});
+  const rd=$f('#rDel');if(rd)rd.onclick=async()=>{const a=await ask('Eliminare il reel?',`«${esc(r.title||'Reel')}»${VIDS[r.id]!=null?' e il video salvato sul telefono':''}.`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
+    if(!a.v)return;o.remove();S.reels=S.reels.filter(x=>x!==r);if(VIDS[r.id]!=null){await DB.del('vid:'+r.id);delete VIDS[r.id]}save();render();toast('Reel eliminato')};
+  $f('#rForm').onsubmit=async ev=>{ev.preventDefault();
+    const url=normUrl($f('#rUrl').value),fascia=$f('#rFascia').value,note=$f('#rNote').value.trim();let title=clean($f('#rTitle').value);
+    if(clean($f('#rUrl').value)&&!url){toast('Il link non sembra valido');return}
+    if(!fascia){toast('Scegli la sezione');$f('#rFascia').focus();return}
+    if(!url&&!note&&!newVid&&VIDS[r.id]==null){toast('Metti almeno un link, una nota o un video');return}
+    const exk=$f('#rEx').value||null;const exo=$f('#rEx').selectedOptions[0];
+    if(!title)title=exk&&exo?exo.textContent:/instagram/i.test(url)?'Reel Instagram':/tiktok/i.test(url)?'Video TikTok':/youtu/i.test(url)?'Video YouTube':'Reel '+fascia;
+    o.remove();
+    const rec=isNew?{id:uid(),t:Date.now()}:r;Object.assign(rec,{title,url,note,fascia,exk,exn:exk&&exo?exo.textContent:''});
+    if(isNew)S.reels.push(rec);await flush();
+    if(delVid&&VIDS[rec.id]!=null){await DB.del('vid:'+rec.id);delete VIDS[rec.id]}
+    if(newVid){toast('Salvo il video…');let ok=false;try{await DB.set('vid:'+rec.id,newVid);const b=await DB.get('vid:'+rec.id);ok=!!(b&&b.size)}catch(e){}
+      if(ok)VIDS[rec.id]=newVid.size;else{render();await ask('Video non salvato','Non c\'è abbastanza spazio sul telefono oppure il file non si legge. Il reel è salvato con link e nota.',OK);return}}
+    render();toast(isNew?'Reel salvato':'Modifiche salvate')};
+  if(isNew&&!r.url)setTimeout(()=>$f('#rUrl').focus(),50)}
+async function playVideo(id){const b=await DB.get('vid:'+id);if(!b){toast('Video non trovato su questo telefono');return}
+  const url=URL.createObjectURL(b);const r=S.reels.find(x=>x.id===id);const o=document.createElement('div');o.className='modal';o.style.alignItems='center';o.style.background='rgba(0,0,0,.92)';
+  o.innerHTML=`<div class="vbox" role="dialog" aria-modal="true" aria-label="Video"><video src="${url}" controls autoplay playsinline loop></video>
+    ${r&&r.note?`<div class="reel-note">${esc(r.note)}</div>`:''}<button type="button" class="btn full" id="vClose">Chiudi</button></div>`;
+  document.body.appendChild(o);const close=()=>{o.remove();URL.revokeObjectURL(url)};
+  o.querySelector('#vClose').onclick=close;o.addEventListener('click',e=>{if(e.target===o)close()});
+  new MutationObserver((m,obs)=>{if(!o.isConnected){URL.revokeObjectURL(url);obs.disconnect()}}).observe(document.body,{childList:true})}
+function sharedReel(){try{const q=new URLSearchParams(location.search);if(!q.has('url')&&!q.has('text')&&!q.has('title'))return;
+    const all=[q.get('url'),q.get('text'),q.get('title')].filter(Boolean).join(' ');const url=normUrl((all.match(/https?:\/\/\S+/i)||[''])[0]);
+    let title=clean((q.get('title')||'')+' '+(q.get('text')||'')).replace(/https?:\/\/\S+/ig,'').trim().slice(0,90);
+    history.replaceState(snap(),'',location.pathname);if(!url&&!title)return;
+    go({tab:'reel',dayId:null,exId:null,histKey:null},false);editReel(null,{url,title})}catch(e){}}
 
 /* ---------- registrazione serie ---------- */
 function logSet(i){const ex=S.ex[UI.exId];if(!ex)return;const kg=parseNum($('#kg'+i).value),r=parseNum($('#rp'+i).value);
@@ -885,10 +1017,13 @@ const ACT={
   restore:()=>$('#fRestore').click(),
   bshare:()=>backupShare(),
   bdl:()=>backupDownload(),
-  undorestore:()=>undoRestore()
+  undorestore:()=>undoRestore(),
+  rnew:v=>{const[f,exId]=String(v||'').split('|');editReel(null,{fascia:f||''})},
+  redit:v=>editReel(v),
+  rplay:v=>playVideo(v)
 };
 document.addEventListener('click',e=>{ensureAudio();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.set){const k=t.dataset.set;S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('num')){e.preventDefault();const m=t.id.match(/^(kg|rp)(\d+)$/);if(!m)return;if(m[1]==='kg')$('#rp'+m[2]).focus();else logSet(+m[2])}});
 $('#fImport').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';onImport(f)});
 $('#fRestore').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';onRestore(f)});
@@ -899,10 +1034,10 @@ let PERSIST=false;
 (async()=>{
   await DB.open();
   const st=await DB.get('state');S=st?normalize(st):emptyState();
-  for(const k of await DB.keys()){if(typeof k==='string'&&k.startsWith('img:')){const v=await DB.get(k);if(v)IMG[k.slice(4)]=v}}
+  for(const k of await DB.keys()){if(typeof k==='string'&&k.startsWith('img:')){const v=await DB.get(k);if(v)IMG[k.slice(4)]=v}else if(typeof k==='string'&&k.startsWith('vid:')){const v=await DB.get(k);if(v)VIDS[k.slice(4)]=v.size||0}}
   HAS_PREV=!!(await DB.get('prev'));
   const t=todayStr();Object.keys(S.ov).forEach(d=>{if(d<t)delete S.ov[d]});
-  history.replaceState(snap(),'');render();keepAwake();
+  history.replaceState(snap(),'');render();keepAwake();sharedReel();
   try{if(navigator.storage&&navigator.storage.persist){PERSIST=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
