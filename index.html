@@ -234,6 +234,9 @@ details.reels .card{padding:12px}
 .t-btns .t-min{border-color:currentColor;min-width:200px}
 .btn.trun{background:var(--t-run);color:#fff;border-color:transparent;justify-content:center;gap:16px;min-height:84px;text-align:left}
 .btn.trun.warn{background:var(--t-warn);color:#111}
+.tpill{position:fixed;z-index:25;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;background:var(--t-run);color:#fff;border:0;border-radius:999px;padding:10px 18px;min-height:56px;font:700 30px/1 var(--font-d);font-variant-numeric:tabular-nums;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.tpill small{font:600 16px/1.1 var(--font-b)}
+.tpill.warn{background:var(--t-warn);color:#111}
 .trun-d{font:700 50px/1 var(--font-d);font-variant-numeric:tabular-nums}
 .trun-l{font:600 18px/1.2 var(--font-b);letter-spacing:0}
 @media (prefers-reduced-motion:reduce){.timer.done{animation-duration:2.4s}.pulse{animation:none}}
@@ -255,6 +258,8 @@ details.reels .card{padding:12px}
   <button type="button" data-a="tab" data-v="altro" id="nav-altro">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Scheda e backup</button>
 </nav>
+
+<button type="button" class="tpill" id="tpill" data-a="tmax" hidden aria-label="Recupero in corso, tocca per aprire"><small>Recupero</small><span id="tpillD">0:00</span></button>
 
 <div class="timer run" id="timer" hidden role="timer" aria-live="off">
   <div class="t-label" id="tLabel"></div>
@@ -752,6 +757,7 @@ function vAltro(){
     <div class="set-line"><label for="sSound">Suono a fine recupero</label><input type="checkbox" class="switch" id="sSound" data-set="sound" ${st.sound?'checked':''}></div>
     <div class="set-line"><label for="sVib">Vibrazione</label><input type="checkbox" class="switch" id="sVib" data-set="vib" ${st.vib?'checked':''}></div>
     <div class="set-line"><label for="sAwake">Schermo sempre acceso</label><input type="checkbox" class="switch" id="sAwake" data-set="awake" ${st.awake?'checked':''}></div>
+    <div class="set-line"><span>Avviso fuori dall'app<div class="muted" style="font-size:22px">${{granted:'Attivo: notifica con vibrazione',denied:'Bloccato: attivalo da Impostazioni Android → App → notifiche',no:'Non disponibile su questo telefono'}[notifState()]||'Non ancora attivo'}</div></span>${notifState()==='default'?'<button type="button" class="btn small" data-a="notif">Attiva</button>':''}</div>
     <div class="set-line"><span>Prova il timer</span><button type="button" class="btn small" data-a="ttest">10 secondi</button></div></div>
   <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
   <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${Object.keys(S.ex).length} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
@@ -832,7 +838,7 @@ function render(){
   else if(UI.tab==='libreria'){if(UI.libSel&&!LIBM[UI.libSel])UI.libSel=null;h=UI.libSel?vLibEx():vLib()}
   else h=vAltro();
   $('#main').innerHTML=h;const ne=$('#exNote');if(ne){ne.dataset.orig=ne.value;fitNote(ne)}
-  ['allena','libreria','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+  ['allena','libreria','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});pillUpd()}
 
 /* ---------- finestre ---------- */
 function ask(title,body,buttons){return new Promise(res=>{const o=document.createElement('div');o.className='modal';
@@ -1053,20 +1059,33 @@ function beep(f,d,w,vol){if(!AC||!S.settings.sound)return;try{const t=AC.current
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.6,t+.01);g.gain.setValueAtTime(vol||.6,t+d-.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function endAlarm(){[0,.22,.44].forEach(w=>beep(1046,.16,w,.7));beep(1397,.7,.7,.75);if(S.settings.vib&&navigator.vibrate)navigator.vibrate([600,150,600,150,1000])}
 const T={end:0,total:0,iv:null,fired:0,lastBeep:null,on:0,min:0,skipPop:0};
-function startTimer(sec,label){ensureAudio();T.end=Date.now()+sec*1000;T.total=sec;T.fired=0;T.lastBeep=null;$('#tLabel').textContent=label||'';
-  T.on=1;showTimer();clearInterval(T.iv);tick();T.iv=setInterval(tick,200);keepAwake()}
+function startTimer(sec,label){ensureAudio();T.end=Date.now()+sec*1000;T.total=sec;T.fired=0;T.lastBeep=null;T.label=label||'';$('#tLabel').textContent=T.label;
+  T.on=1;showTimer();clearInterval(T.iv);tick();T.iv=setInterval(tick,200);keepAwake();tSync();askNotif()}
+/* il timer vive nell'ora di fine: salvato sul telefono e passato al service worker, che avvisa con una notifica se sei fuori dall'app */
+function tSync(){try{if(T.on)localStorage.setItem('timer',JSON.stringify({end:T.end,total:T.total,label:T.label||''}));else localStorage.removeItem('timer')}catch(e){}
+  swPost({type:'timer',end:T.on?T.end:0,label:T.label||'',vib:!!S.settings.vib})}
+function swPost(m){try{if(!('serviceWorker'in navigator))return;navigator.serviceWorker.ready.then(r=>{const w=r.active||navigator.serviceWorker.controller;if(w)w.postMessage(m)}).catch(()=>{})}catch(e){}}
+function closeNotifs(){try{navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'timer'})).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})}catch(e){}}
+let NOTIF_ASKED=0;function askNotif(){try{if(!('Notification'in window)||Notification.permission!=='default'||NOTIF_ASKED)return;NOTIF_ASKED=1;
+  Notification.requestPermission().then(p=>{if(p==='granted')toast('Ok: ti avviso anche fuori dall\'app');else toast('Senza notifiche l\'avviso arriva solo con l\'app aperta')}).catch(()=>{})}catch(e){}}
+function notifState(){try{if(!('Notification'in window))return'no';return Notification.permission}catch(e){return'no'}}
+function restoreTimer(){try{const t=JSON.parse(localStorage.getItem('timer')||'null');if(!t||!t.end)return;
+  if(t.end<Date.now()-60000){localStorage.removeItem('timer');return}
+  T.end=t.end;T.total=t.total||1;T.label=t.label||'';T.fired=0;T.lastBeep=null;T.on=1;T.min=1;$('#tLabel').textContent=T.label;clearInterval(T.iv);T.iv=setInterval(tick,200);tick();pillUpd()}catch(e){}}
+function pillUpd(){const p=$('#tpill');if(!p)return;const show=T.on&&T.min&&!document.querySelector('#main .trun');
+  if(!show){p.hidden=true;return}const s=Math.max(0,Math.ceil((T.end-Date.now())/1000));p.hidden=false;$('#tpillD').textContent=fmtTime(s);p.classList.toggle('warn',s<=5)}
 function showTimer(){const o=$('#timer');T.min=0;if(o.hidden){o.hidden=false;history.pushState(Object.assign(snap(),{timer:1}),'')}}
 function minTimer(fromPop){if(!T.on)return closeTimer(fromPop);$('#timer').hidden=true;T.min=1;render();tick();
   if(!fromPop&&history.state&&history.state.timer){T.skipPop=1;history.back()}}
 function tick(){const rem=(T.end-Date.now())/1000,o=$('#timer');
-  if(rem>0){const s=Math.ceil(rem);o.className='timer '+(s<=5?'warn':'run');$('#tDigits').textContent=fmtTime(s);document.querySelectorAll('.trun-d').forEach(x=>x.textContent=fmtTime(s));document.querySelectorAll('.trun').forEach(x=>x.classList.toggle('warn',s<=5));$('#tState').textContent='Recupero';
+  if(rem>0){const s=Math.ceil(rem);o.className='timer '+(s<=5?'warn':'run');$('#tDigits').textContent=fmtTime(s);document.querySelectorAll('.trun-d').forEach(x=>x.textContent=fmtTime(s));document.querySelectorAll('.trun').forEach(x=>x.classList.toggle('warn',s<=5));pillUpd();$('#tState').textContent='Recupero';
     $('#tBar').style.width=Math.max(0,Math.min(100,100*(1-rem/T.total)))+'%';
     if(s<=3&&T.lastBeep!==s){T.lastBeep=s;beep(700,.12,0,.5)}}
-  else{if(T.min)showTimer();const over=Math.floor(-rem);o.className='timer done';$('#tDigits').textContent='+'+fmtTime(over);$('#tState').textContent='Vai!';$('#tBar').style.width='100%';
+  else{if(T.min){showTimer();pillUpd()}const over=Math.floor(-rem);o.className='timer done';$('#tDigits').textContent='+'+fmtTime(over);$('#tState').textContent='Vai!';$('#tBar').style.width='100%';
     if(T.fired===0){T.fired=1;endAlarm()}else if(T.fired<4&&over>=15*T.fired){T.fired++;endAlarm()}}}
-function closeTimer(fromPop){clearInterval(T.iv);const wasMin=T.min;T.on=0;T.min=0;const vis=!$('#timer').hidden;$('#timer').hidden=true;if(vis&&!fromPop&&history.state&&history.state.timer)history.back();else if(wasMin||fromPop)render()}
+function closeTimer(fromPop){clearInterval(T.iv);const wasMin=T.min;T.on=0;T.min=0;tSync();closeNotifs();pillUpd();const vis=!$('#timer').hidden;$('#timer').hidden=true;if(vis&&!fromPop&&history.state&&history.state.timer)history.back();else if(wasMin||fromPop)render()}
 let WL=null;async function keepAwake(){if(!S.settings.awake||document.visibilityState!=='visible'||WL)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(T.on)tick()}else flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();closeNotifs();if(T.on)tick()}else flush()});
 
 /* ---------- import scheda ---------- */
 async function onImport(files){
@@ -1130,7 +1149,7 @@ const ACT={
   dellog:async()=>{const l=todayLogs(UI.exId).pop();if(!l)return;const r=await ask('Togliere l\'ultima serie salvata?',`Serie ${l.s+1}: ${fmtSet(l)}`,[{label:'Togli serie',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(r.v){S.log=S.log.filter(x=>x!==l);save();render()}},
   timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restOf(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name)},
-  tadd:v=>{T.end+=(+v)*1000;T.total=Math.max(T.total+(+v),1);if(T.end>Date.now()){T.fired=0;T.lastBeep=null}tick()},
+  tadd:v=>{T.end+=(+v)*1000;T.total=Math.max(T.total+(+v),1);if(T.end>Date.now()){T.fired=0;T.lastBeep=null}tick();tSync()},
   tclose:()=>closeTimer(false),
   tmin:()=>minTimer(false),
   lv:(v,b)=>{const i=+v,id=UI.exId,lg=todayLogs(id).find(l=>l.s===i);const cur=lg?lg.q||0:((UI.lv[id]||{})[i]||0);const q=cur===0?3:cur-1;
@@ -1138,6 +1157,7 @@ const ACT={
     b.className='lv'+(q?' on q'+q:'');b.textContent=q?QE[q]:'';b.setAttribute('aria-label',`Come è andata la serie ${i+1}: ${QN[q]}`)},
   tmax:()=>{if(T.on){showTimer();tick()}},
   ttest:()=>startTimer(10,'Prova timer'),
+  notif:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}},
   exedit:v=>editExercise(v),
   exnew:v=>editExercise(null,v),
   mv:v=>{const[id,dir]=v.split('|');const d=dayOf(id);const i=d.items.indexOf(id),j=i+(+dir);if(j<0||j>=d.items.length)return;[d.items[i],d.items[j]]=[d.items[j],d.items[i]];save();render()},
@@ -1186,7 +1206,7 @@ let PERSIST=false;
   for(const k of await DB.keys()){if(typeof k==='string'&&k.startsWith('img:')){const v=await DB.get(k);if(v)IMG[k.slice(4)]=v}else if(typeof k==='string'&&k.startsWith('vid:')){const v=await DB.get(k);if(v)VIDS[k.slice(4)]=v.size||0}}
   HAS_PREV=!!(await DB.get('prev'));
   const t=todayStr();Object.keys(S.ov).forEach(d=>{if(d<t)delete S.ov[d]});
-  history.replaceState(snap(),'');render();keepAwake();sharedReel();
+  history.replaceState(snap(),'');restoreTimer();render();keepAwake();sharedReel();
   try{if(navigator.storage&&navigator.storage.persist){PERSIST=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();

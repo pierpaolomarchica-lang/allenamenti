@@ -1,4 +1,4 @@
-const V='diario-v8';
+const V='diario-v9';
 const FONTS='diario-fonts';
 const LIBC='diario-lib-1';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
@@ -19,3 +19,17 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open(FONTS).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{c.put(r,res.clone());return res}))));
   }
 });
+/* timer recupero: avviso con notifica quando l'app non è in primo piano */
+let TM=null;
+function clearTM(){if(TM){clearTimeout(TM.to);TM.res();TM=null}}
+self.addEventListener('message',e=>{const d=e.data||{};if(d.type!=='timer')return;clearTM();
+  if(!d.end){e.waitUntil(self.registration.getNotifications({tag:'timer'}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{}));return}
+  e.waitUntil(new Promise(res=>{const t={res};t.to=setTimeout(()=>{if(TM===t)TM=null;fireTimer(d).then(res,res)},Math.max(0,d.end-Date.now()));TM=t}))});
+async function fireTimer(d){
+  const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  if(cs.some(c=>c.visibilityState==='visible'))return;
+  if(!self.registration.showNotification||self.Notification&&Notification.permission!=='granted')return;
+  await self.registration.showNotification('Recupero finito! 💪',{body:d.label?'Tocca per tornare: '+d.label:'Tocca per tornare all\'allenamento',tag:'timer',renotify:true,requireInteraction:true,silent:false,
+    vibrate:d.vib===false?undefined:[600,150,600,150,1000,150,600],icon:'icon-192.png',badge:'icon-192.png',data:{end:d.end}})}
+self.addEventListener('notificationclick',e=>{e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus'in c)return c.focus()}return self.clients.openWindow('./')}))});
