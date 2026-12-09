@@ -656,7 +656,7 @@ function muBlock(ex){const m=muscleOf(ex);if(!m)return'';return`<div class="musc
 function exCard(id){const ex=S.ex[id];if(!ex)return'';const e=effective(ex);const done=todayLogs(id).length;
   const card=`<button type="button" class="ex" ${UI.edit?'tabindex="-1"':`data-a="ex" data-v="${id}"`}>${thumb(ex)}
     <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>${muLine(ex)}${(n=>n?`<span class="chip acc reelchip" role="button" data-a="rlist" data-v="${id}">▶ ${n} reel</span>`:'')(reelsFor(ex.k,fasciaOf(ex),ex.lib).length)}
-    <div class="tg">${e.sets} × ${esc(e.reps)} · rec ${e.rest==null?'<span class="muted">'+fmtTime(S.settings.defRest)+'*</span>':fmtTime(e.rest)}${e._ov?' <span class="chip warn">oggi</span>':''}</div></div>
+    <div class="tg">${e.sets} × ${esc(e.reps)} · rec ${e.rest==null?'<span class="muted">'+fmtTime(S.settings.defRest)+'*</span>':fmtTime(e.rest)}${e._ov||ex.tmp?' <span class="chip warn">oggi</span>':''}</div></div>
     <div class="prog ${done>=e.sets?'done':''}">${done?done+'/'+e.sets:''}</div></button>`;
   if(!UI.edit)return card;
   const d=dayOf(id);const i=d.items.indexOf(id);
@@ -665,6 +665,7 @@ function exCard(id){const ex=S.ex[id];if(!ex)return'';const e=effective(ex);cons
     <button type="button" class="btn small" data-a="mv" data-v="${id}|1" ${i===d.items.length-1?'disabled':''}>Giù</button>
     ${i<d.items.length-1?`<button type="button" class="btn small" data-a="link" data-v="${id}">${ex.linkNext?'Separa dal successivo':'Unisci al successivo'}</button>`:''}
     <button type="button" class="btn small" data-a="exedit" data-v="${id}">Modifica</button>
+    <button type="button" class="btn small" data-a="swap" data-v="${id}">Cambia</button>
     <button type="button" class="btn small danger" data-a="exdel" data-v="${id}">Elimina</button></div>`}
 function vDay(){
   const d=dayById(UI.dayId);
@@ -696,6 +697,7 @@ function vExercise(){
     ${muBlock(ex)}
     <div class="target">${e.sets} × ${esc(e.reps)}</div>
     <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}</div>
+    ${swapChip(ex)}
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
     ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>`;
   const dy=diaryOf(ex.k),td=todayStr(),past=Object.keys(dy).filter(x=>x!==td&&dy[x]).sort().reverse();
@@ -703,6 +705,7 @@ function vExercise(){
   h+=`<label for="exNote" class="lvleg" style="display:block;margin-top:12px">✎ Nota di oggi · tocca per scrivere</label><textarea class="note note-ed" id="exNote" rows="2" placeholder="✎ Tocca per scrivere la nota di oggi" aria-label="Nota di oggi">${esc(dy[td]||'')}</textarea>`;
   if(past.length)h+=`<div class="diary" aria-label="Diario delle note">${past.map(x=>`<div class="dn"><b>${fmtDate(x)}</b>${esc(dy[x])}</div>`).join('')}</div>`;
   h+=reelBlock(ex);
+  h+=`<div class="row" style="margin-top:12px"><button type="button" class="btn small" data-a="swap" data-v="${ex.id}">⇄ Cambia esercizio</button></div>`;
   if(g.length>1)h+=`<div class="ss" style="margin-top:12px"><span class="ss-label">Superserie ${gi+1} di ${g.length}</span><div>${g.map(id=>id===ex.id?`<b>${esc(S.ex[id].name)}</b>`:esc(S.ex[id].name)).join(' → ')}</div></div>`;
   const tmd=isTimed(ex);
   h+=`<div class="sets" style="margin-top:16px"><div class="sethead"><span>#</span><span>${tmd?'Tempo':'Kg'}</span><span>${tmd?'Crono':'Rip.'}</span><span>Energia</span><span></span></div>`;
@@ -871,7 +874,7 @@ async function addLibToDay(libId){const L=LIBM[libId];if(!L)return;
     const nm=clean(n.f.n);if(!n.v||!nm)return;const d={id:uid(),name:nm,src:'manuale',items:[],notes:[]};S.days.push(d);save();dayId=d.id}
   if(!dayById(dayId))return;editExercise(null,dayId,L)}
 function render(){
-  let h;
+  expireSwaps();let h;
   if(UI.tab==='allena'){if(UI.exId&&!S.ex[UI.exId])UI.exId=null;if(UI.dayId&&!dayById(UI.dayId))UI.dayId=null;
     h=UI.exId?vExercise():UI.dayId?vDay():vHome()}
   else if(UI.tab==='storico')h=UI.histKey?vHistEx():vHist();
@@ -927,12 +930,44 @@ function pickSchedaImg(){return new Promise(res=>{const imgs=schedaImgs();const 
   o.querySelector('#siClose').onclick=()=>done(null);o.addEventListener('click',e=>{if(e.target===o)done(null)})})}
 
 /* ---------- modifica esercizi ---------- */
+/* ---------- cambio esercizio ---------- */
+function removeEx(id){delete S.ex[id];if(IMG[id])setImg(id,null);Object.keys(S.ov).forEach(d=>{if(S.ov[d])delete S.ov[d][id]})}
+function restoreSwap(id){const x=S.ex[id];if(!x||!x.tmp)return null;const d=dayById(x.tmp.day)||dayOf(id);const o=S.ex[x.tmp.old];
+  if(d){const i=d.items.indexOf(id);if(i>=0){if(o){d.items[i]=o.id;o.linkNext=!!x.linkNext}else d.items.splice(i,1)}}removeEx(id);return o?o.id:null}
+function expireSwaps(){const t=todayStr();let ch=false;for(const id of Object.keys(S.ex)){const x=S.ex[id];if(x&&x.tmp&&x.tmp.d<t){const o=restoreSwap(id);if(UI.exId===id)UI.exId=o;ch=true}}if(ch)save()}
+async function swapExercise(id,n,mode){const cur=S.ex[id];const d=dayOf(id);if(!cur||!d)return null;
+  const b=mode==='oggi'?effective(cur):cur;const nid=uid();
+  const x={id:nid,k:keyOf(n.name),num:cur.num??null,group:n.group,name:n.name,sets:n.sets??b.sets,reps:n.reps??b.reps,rest:n.rest!==undefined?n.rest:b.rest,
+    note:n.note||'',img:null,src:cur.src||'manuale',linkNext:!!cur.linkNext};
+  if(n.lib)x.lib=n.lib;if(n.timed)x.timed=true;
+  if(mode==='oggi')x.tmp={d:todayStr(),old:cur.tmp?cur.tmp.old:cur.id,day:d.id};
+  S.ex[nid]=x;if(n.img){await setImg(nid,n.img);x.img=nid}
+  d.items[d.items.indexOf(id)]=nid;
+  if(mode==='sempre'&&cur.tmp&&S.ex[cur.tmp.old])removeEx(cur.tmp.old);
+  if(mode==='sempre'||cur.tmp)removeEx(id);
+  return nid}
+async function askSwapMode(oldN,newN){const r=await ask('Vale solo per oggi?',`Al posto di «${esc(oldN)}» farai «${esc(newN)}».<br>Le serie già fatte restano a «${esc(oldN)}» nei progressi.`,
+  [{label:'Solo oggi',value:'oggi'},{label:'Sempre, anche le prossime volte',value:'sempre',cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);return r.v}
+async function finishSwap(id,n){const cur=S.ex[id];if(!cur)return;
+  if(keyOf(n.name)===keyOf(cur.name)){toast('È lo stesso esercizio');return}
+  const mode=await askSwapMode(cur.name,n.name);if(!mode)return;
+  const nid=await swapExercise(id,n,mode);if(!nid)return;if(UI.exId===id)UI.exId=nid;
+  save();render();toast(mode==='oggi'?'Esercizio cambiato solo per oggi':'Esercizio cambiato nella scheda')}
+async function changeExercise(id){const cur=S.ex[id];if(!cur)return;
+  const r=await ask('Cambia esercizio',`Con cosa vuoi sostituire «${esc(cur.name)}»?`,[{label:'Scegli dalla libreria',value:'lib',cls:'primary'},{label:'Scrivo il nome',value:'nome'},{label:'Annulla',value:null,cls:'ghost'}]);
+  if(r.v==='lib'){const L=await pickLib(cur.group);if(!L)return;let img=null;try{img=await libImg(L.id)}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}
+    return finishSwap(id,{name:L.n,group:L.g,lib:L.id,img})}
+  if(r.v==='nome'){const q=await ask('Nuovo esercizio','<input type="text" name="n" placeholder="Nome dell\'esercizio" aria-label="Nome del nuovo esercizio" autocomplete="off" style="font:24px var(--font-b);padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%">',[{label:'Avanti',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
+    const nm=clean(q.f.n||'');if(!q.v||!nm)return;return finishSwap(id,{name:nm,group:cur.group})}}
+function swapChip(ex){if(!ex.tmp)return'';const o=S.ex[ex.tmp.old];
+  return`<div><span class="chip warn">cambiato solo oggi</span>${o?` <span class="muted">al posto di «${esc(o.name)}»</span>`:''} <button type="button" class="btn small ghost" data-a="swapundo" data-v="${ex.id}">Ripristina</button></div>`}
+
 function editExercise(id,dayId,preLib){
   const isNew=!id;const ex=isNew?{name:'',group:'',sets:3,reps:'10',rest:null,note:'',img:null}:S.ex[id];const e=isNew?ex:effective(ex);
   let newImg,libId=isNew?null:ex.lib||null;const o=document.createElement('div');o.className='modal';
   const hasScheda=schedaImgs().length>0;
   o.innerHTML=`<form class="sheet" id="exForm" novalidate><h3>${isNew?'Nuovo esercizio':'Modifica esercizio'}</h3>
-    ${isNew?`<button type="button" class="btn primary full" id="fLib">Scegli dalla libreria</button><p class="muted" style="margin:-4px 0 0;font-size:22px">Muscoli, cardio e stretching, con immagine. Oppure scrivilo qui sotto.</p>`:''}
+    ${isNew?`<button type="button" class="btn primary full" id="fLib">Scegli dalla libreria</button><p class="muted" style="margin:-4px 0 0;font-size:22px">Muscoli, cardio e stretching, con immagine. Oppure scrivilo qui sotto.</p>`:`<button type="button" class="btn full" id="fSwap">⇄ Cambia con un altro esercizio</button>`}
     <label>Nome<input type="text" name="name" id="fName" value="${esc(ex.name)}" required autocomplete="off"></label>
     <div class="mprev" id="fMus" aria-live="polite"></div>
     <label>Gruppo muscolare<input type="text" name="group" id="fGroup" value="${esc(ex.group)}" list="dlGroups" autocomplete="off"></label>
@@ -965,6 +1000,7 @@ function editExercise(id,dayId,preLib){
     libId=L.id;$f('#fName').value=L.n;$f('#fGroup').value=L.g;
     if(L.c==='C'){$f('#fSets').value=1;$f('#fReps').value='20 minuti'}else if(L.c==='S'){$f('#fSets').value=2;$f('#fReps').value='30 secondi'}
     showMus();try{setImgPrev(await libImg(L.id))}catch(err){toast('Immagine non disponibile: apri l\'app con internet una volta')}};
+  const fs=$f('#fSwap');if(fs)fs.onclick=()=>{o.remove();changeExercise(id)};
   const fl=$f('#fLib');if(fl)fl.onclick=async()=>{const L=await pickLib($f('#fGroup').value);if(L)applyLib(L)};
   if(preLib)applyLib(preLib);
   $f('#fPhoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{setImgPrev(await resizeImage(f))}catch(err){toast(err.message)}};
@@ -974,13 +1010,19 @@ function editExercise(id,dayId,preLib){
     if(!v.name){toast('Scrivi il nome dell\'esercizio');return}
     const timed=$f('#fTimed').checked;o.remove();
     const lib=libId&&LIBM[libId]&&keyOf(LIBM[libId].n)===keyOf(v.name)?libId:null;
+    if(!isNew&&!ex.tmp&&keyOf(v.name)!==keyOf(ex.name)){const r=await ask('Hai cambiato il nome',`Da «${esc(ex.name)}» a «${esc(v.name)}». È lo stesso esercizio?`,
+        [{label:'Sì, correggo solo il nome e tengo lo storico',value:'same',cls:'primary'},{label:'No, è un altro esercizio',value:'altro'},{label:'Annulla',value:null,cls:'ghost'}]);
+      if(!r.v)return;
+      if(r.v==='altro'){const mode=await askSwapMode(ex.name,v.name);if(!mode)return;
+        const nid=await swapExercise(ex.id,{name:v.name,group:v.group,lib,img:newImg||null,sets:v.sets,reps:v.reps,rest:v.rest,note:v.note,timed},mode);
+        if(nid&&UI.exId===ex.id)UI.exId=nid;save();render();toast(mode==='oggi'?'Esercizio cambiato solo per oggi':'Esercizio cambiato nella scheda');return}}
     if(isNew){const nid=uid();S.ex[nid]={id:nid,k:keyOf(v.name),num:null,group:v.group,name:v.name,sets:v.sets,reps:v.reps,rest:v.rest,note:v.note,img:null,src:'manuale',linkNext:false,timed};
       if(lib)S.ex[nid].lib=lib;
       if(newImg){await setImg(nid,newImg);S.ex[nid].img=nid}dayById(dayId).items.push(nid);save();render();toast('Esercizio aggiunto');return}
     ex.name=v.name;ex.group=v.group;if(lib)ex.lib=lib;else delete ex.lib;if(timed!==isTimed(ex))ex.timed=timed;
     if(newImg!==undefined){await setImg(ex.id,newImg);ex.img=newImg?ex.id:null}
     const ch={};['sets','reps','rest','note'].forEach(k=>{if((e[k]??null)!==(v[k]??null)&&!(k==='note'&&(e[k]||'')===v[k]))ch[k]=v[k]});
-    if(Object.keys(ch).length){const r=await ask('Vale solo per oggi?',`Hai cambiato ${Object.keys(ch).map(k=>({sets:'serie',reps:'ripetizioni',rest:'recupero',note:'note'}[k])).join(', ')}.`,
+    if(Object.keys(ch).length){const r=ex.tmp?{v:'sempre'}:await ask('Vale solo per oggi?',`Hai cambiato ${Object.keys(ch).map(k=>({sets:'serie',reps:'ripetizioni',rest:'recupero',note:'note'}[k])).join(', ')}.`,
         [{label:'Solo oggi',value:'oggi'},{label:'Sempre, anche le prossime volte',value:'sempre',cls:'primary'},{label:'Annulla questa modifica',value:null,cls:'ghost'}]);
       const t=todayStr();
       if(r.v==='oggi'){S.ov[t]=S.ov[t]||{};S.ov[t][ex.id]=Object.assign(S.ov[t][ex.id]||{},ch)}
@@ -1231,7 +1273,9 @@ const ACT={
   mv:v=>{const[id,dir]=v.split('|');const d=dayOf(id);const i=d.items.indexOf(id),j=i+(+dir);if(j<0||j>=d.items.length)return;[d.items[i],d.items[j]]=[d.items[j],d.items[i]];save();render()},
   link:v=>{S.ex[v].linkNext=!S.ex[v].linkNext;save();render()},
   exdel:async v=>{const ex=S.ex[v];const r=await ask('Eliminare l\'esercizio?',`«${esc(ex.name)}» esce da questo giorno. Le serie già registrate restano nei progressi.`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
-    if(!r.v)return;const d=dayOf(v);const i=d.items.indexOf(v);if(i>0&&!ex.linkNext&&S.ex[d.items[i-1]])S.ex[d.items[i-1]].linkNext=false;d.items.splice(i,1);delete S.ex[v];if(IMG[v])await setImg(v,null);save();render()},
+    if(!r.v)return;const d=dayOf(v);const i=d.items.indexOf(v);if(i>0&&!ex.linkNext&&S.ex[d.items[i-1]])S.ex[d.items[i-1]].linkNext=false;d.items.splice(i,1);if(ex.tmp&&S.ex[ex.tmp.old])removeEx(ex.tmp.old);removeEx(v);save();render()},
+  swap:v=>changeExercise(v),
+  swapundo:v=>{const o=restoreSwap(v);if(UI.exId===v)UI.exId=o;save();render();toast('Torna l\'esercizio della scheda')},
   ovreset:v=>{const t=todayStr();if(S.ov[t])delete S.ov[t][v];save();render()},
   daynew:async()=>{const r=await ask('Nuovo giorno','<input type="text" name="n" id="aDay" placeholder="Es. Addome, Cardio, Giorno 4" aria-label="Nome del giorno" style="font:24px var(--font-b);padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%">',[{label:'Crea',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     const n=clean(r.f.n);if(!r.v||!n)return;const d={id:uid(),name:n,src:'manuale',items:[],notes:[]};S.days.push(d);save();go({dayId:d.id,exId:null})},
