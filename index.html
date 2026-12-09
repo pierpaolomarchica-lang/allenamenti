@@ -315,9 +315,13 @@ const fmtSet=l=>(l.sec!=null?`⏱ ${fmtTime(l.sec)}`:l.kg==null?`${l.r} rip`:`${
 const TRX=/plank|isometr|wall ?sit|hollow|side bridge|ponte laterale/i;
 function isTimed(ex){const e=effective(ex);if(e.timed!=null)return!!e.timed;return/\d\s*(["”″'’′]|sec|s\b|min)/i.test(String(e.reps||''))||TRX.test(ex.name||'')}
 const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
-function scoreOf(sets){const en=sets.filter(l=>l.en!=null);if(!en.length)return null;const avg=en.reduce((a,l)=>a+l.en,0)/en.length*2;const ov=sets.reduce((a,l)=>a+(l.ov||0),0);const pen=ov/30;return{v:Math.max(1,Math.min(10,avg-pen)),avg,ov,pen}}
+function targetOf(ex){const rp=String(effective(ex).reps||'');if(!isTimed(ex)){const n=+firstInt(rp);return n>0?n:null}
+  let m=rp.match(/(\d+)\s*(["”″]|sec|s\b)/i);if(m)return+m[1];m=rp.match(/(\d+)\s*(['’′]|min)/i);if(m)return+m[1]*60;m=rp.match(/(\d+):(\d\d)/);if(m)return+m[1]*60+ +m[2];return null}
+function scoreOf(sets){const en=sets.filter(l=>l.en!=null);if(!en.length)return null;const avg=en.reduce((a,l)=>a+l.en,0)/en.length*2;const ov=sets.reduce((a,l)=>a+(l.ov||0),0);const pen=ov/30;
+  const tg=sets.filter(l=>l.tg>0);const tot=tg.reduce((a,l)=>a+l.tg,0),miss=tg.reduce((a,l)=>a+Math.max(0,l.tg-(l.sec!=null?l.sec:l.r||0)),0);const rpen=tot?miss/tot*10:0;const timed=tg.some(l=>l.sec!=null);
+  return{v:Math.max(1,Math.min(10,avg-pen-rpen)),avg,ov,pen,miss,rpen,timed}}
 function scoreHtml(sets){const sc=scoreOf(sets);if(!sc)return'';
-  let h=`<p class="score">Voto <b>${fmt1(sc.v)}</b> · energia ${fmt1(sc.avg)}${sc.ov?` · recupero +${fmtTime(sc.ov)} (−${fmt1(sc.pen)})`:''}</p>`;
+  let h=`<p class="score">Voto <b>${fmt1(sc.v)}</b> · energia ${fmt1(sc.avg)}${sc.ov?` · recupero +${fmtTime(sc.ov)} (−${fmt1(sc.pen)})`:''}${sc.miss?` · ${sc.timed?'tempo −'+fmtTime(sc.miss):'ripetizioni −'+sc.miss} (−${fmt1(sc.rpen)})`:''}</p>`;
   if(sc.v>=9)h+='<div class="tip up">💪 Prova a salire col carico</div>';else if(sc.v<=5)h+='<div class="tip down">⬇️ Prova ad abbassare il carico</div>';return h}
 const diaryOf=k=>S.diary[k]||{};
 const enOf=(exId,i,lg)=>{if(lg)return lg.en;const p=(UI.lv[exId]||{})[i];return p==null||p<0?null:p};
@@ -1136,7 +1140,7 @@ function logSet(i,swStart){const ex=S.ex[UI.exId];if(!ex)return;const tmd=isTime
     const rt=RT.get(),lastT=tl.length?Math.max(...tl.map(l=>l.t||0)):0;
     if(tl.length&&rt&&rt.g&&rt.g.includes(ex.id)&&rt.end>lastT&&rt.end<Date.now()){e.ov=swStart?Math.max(0,Math.round((swStart-rt.end)/1000)):Math.max(0,Math.round((Date.now()-rt.end)/1000-60));RT.clear()}
     S.log.push(e)}
-  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(tmd)e.sec=sec;else delete e.sec;if(pq!=null){if(pq>=0)e.en=pq;else delete e.en;delete UI.lv[ex.id][i]}save();
+  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(tmd)e.sec=sec;else delete e.sec;const tg=targetOf(ex);if(tg)e.tg=tg;else delete e.tg;if(pq!=null){if(pq>=0)e.en=pq;else delete e.en;delete UI.lv[ex.id][i]}save();
   render();
   if(tmd)toast(`Serie ${i+1}: ${fmtTime(sec)}`);else if(kg!=null&&prevMax!=null&&kg>prevMax)toast(`Nuovo record: ${fmtKg(kg)} kg`,'rec');else toast(`Serie ${i+1} salvata`);
   const b=$('#timerBtn');if(b){b.classList.add('pulse');b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
