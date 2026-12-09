@@ -113,6 +113,12 @@ h3{font:700 30px var(--font-d);margin:0}
 .setrow .n.ed{border:0;background:none;padding:0;text-decoration:underline dotted;text-underline-offset:6px;color:var(--good)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sheet .row label{flex:1;min-width:120px}
+.score{font-size:22px;margin:6px 0 0}.score b{font:700 30px var(--font-d)}
+.tip{margin-top:8px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:22px}.tip.up{background:var(--good-soft);color:var(--good)}.tip.down{background:var(--d2);color:var(--bad)}
+.sw{height:54px;width:100%;min-width:0;border-radius:12px;border:2px solid var(--good);background:var(--good-soft);color:var(--good);font:700 24px var(--font-d);padding:0}
+.sw.run{background:var(--warn);border-color:var(--warn);color:#fff;font-size:30px}
+.diary{display:grid;gap:6px;margin-top:8px}.dn{font-size:22px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.dn b{display:block;font-size:18px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sess-note{font-size:20px;color:var(--muted);font-style:italic}
 .vol{display:flex;align-items:center;gap:10px}.vol input{width:150px;accent-color:var(--good)}
 .lvleg{font-size:15px;color:var(--muted);margin:2px 2px 0}
 .sethead{font:600 18px var(--font-b);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 2px}
@@ -305,7 +311,15 @@ const fmtKg=v=>v==null?'–':String(Math.round(v*100)/100).replace('.',',');
 const parseNum=v=>{if(v==null)return null;v=String(v).replace(',','.').trim();if(v==='')return null;const n=parseFloat(v);return isNaN(n)?null:n};
 const fmtDate=(d,o)=>new Date(d+'T12:00:00').toLocaleDateString('it-IT',o||{weekday:'short',day:'numeric',month:'short'});
 const enBars=(v,c)=>`<span class="enb e${v}${c?' '+c:''}" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i${i<=v?' class="f"':''}></i>`).join('')}</span>`;
-const fmtSet=l=>(l.kg==null?`${l.r} rip`:`${fmtKg(l.kg)}×${l.r}`)+(l.en!=null?` ${enBars(l.en,'sm')}<span class="sr">energia ${l.en}</span>`:'');
+const fmtSet=l=>(l.sec!=null?`⏱ ${fmtTime(l.sec)}`:l.kg==null?`${l.r} rip`:`${fmtKg(l.kg)}×${l.r}`)+(l.en!=null?` ${enBars(l.en,'sm')}<span class="sr">energia ${l.en}</span>`:'');
+const TRX=/plank|isometr|wall ?sit|hollow|side bridge|ponte laterale/i;
+function isTimed(ex){const e=effective(ex);if(e.timed!=null)return!!e.timed;return/\d\s*(["”″'’′]|sec|s\b|min)/i.test(String(e.reps||''))||TRX.test(ex.name||'')}
+const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
+function scoreOf(sets){const en=sets.filter(l=>l.en!=null);if(!en.length)return null;const avg=en.reduce((a,l)=>a+l.en,0)/en.length*2;const ov=sets.reduce((a,l)=>a+(l.ov||0),0);const pen=ov/30;return{v:Math.max(1,Math.min(10,avg-pen)),avg,ov,pen}}
+function scoreHtml(sets){const sc=scoreOf(sets);if(!sc)return'';
+  let h=`<p class="score">Voto <b>${fmt1(sc.v)}</b> · energia ${fmt1(sc.avg)}${sc.ov?` · recupero +${fmtTime(sc.ov)} (−${fmt1(sc.pen)})`:''}</p>`;
+  if(sc.v>=9)h+='<div class="tip up">💪 Prova a salire col carico</div>';else if(sc.v<=5)h+='<div class="tip down">⬇️ Prova ad abbassare il carico</div>';return h}
+const diaryOf=k=>S.diary[k]||{};
 const enOf=(exId,i,lg)=>{if(lg)return lg.en;const p=(UI.lv[exId]||{})[i];return p==null||p<0?null:p};
 function lvBtn(exId,i,lg){const v=enOf(exId,i,lg);return `<button type="button" class="lv${v!=null?' on':''}" data-a="lv" data-v="${i}" aria-label="Energia serie ${i+1}: ${v==null?'non indicata':v+' su 5'}">${v!=null?enBars(v):'–'}</button>`}
 function enPicker(cur){return `<div class="enpick" role="radiogroup" aria-label="Energia">${[0,1,2,3,4,5].map(v=>`<button type="button" class="enopt${cur===v?' on':''}" data-en="${v}" role="radio" aria-checked="${cur===v}">${enBars(v,'big')}${v}</button>`).join('')}</div><input type="hidden" name="en" value="${cur==null?'':cur}">`}
@@ -321,9 +335,10 @@ const DB={db:null,
   del(k){if(!this.db){delete MEM[k];return Promise.resolve()}return this.tx('readwrite',s=>s.delete(k))},
   keys(){return this.db?this.tx('readonly',s=>s.getAllKeys()).then(k=>k||[]):Promise.resolve(Object.keys(MEM))}
 };
-function emptyState(){return {v:1,plan:null,days:[],ex:{},ov:{},log:[],reels:[],settings:{defRest:90,sound:true,vol:25,vib:true,awake:true},lastBackup:null}}
+function emptyState(){return {v:1,plan:null,days:[],ex:{},ov:{},log:[],reels:[],diary:{},settings:{defRest:90,sound:true,vol:25,vib:true,awake:true},lastBackup:null}}
 function normalize(st){const e=emptyState();const s=Object.assign(e,st||{});s.settings=Object.assign(emptyState().settings,s.settings||{});s.days=s.days||[];s.ex=s.ex||{};s.ov=s.ov||{};s.log=s.log||[];s.reels=Array.isArray(s.reels)?s.reels:[];
   s.reels.forEach(r=>{if(!Array.isArray(r.fasce))r.fasce=r.fascia?[r.fascia]:[];if(r.fascia&&!r.fasce.includes(r.fascia))r.fasce.unshift(r.fascia);if(!r.fascia&&r.fasce.length)r.fascia=r.fasce[0]});
+  if(!s.diary||typeof s.diary!=='object'||Array.isArray(s.diary))s.diary={};
   s.log.forEach(l=>{if(l.q!=null){if(l.en==null)l.en={1:1,2:3,3:5}[l.q];delete l.q}});return s}
 let S=emptyState();
 const IMG={};
@@ -348,12 +363,13 @@ function prevSession(k){const t=todayStr();let d='';for(const l of S.log)if(l.k=
 function stats(k){
   const by={};S.log.filter(l=>l.k===k).forEach(l=>(by[l.d]=by[l.d]||[]).push(l));
   const sess=Object.keys(by).sort().map(d=>{const s=by[d].sort((a,b)=>a.s-b.s);const w=s.filter(l=>l.kg!=null&&l.kg>0);
-    return{d,sets:s,max:w.length?Math.max(...w.map(l=>l.kg)):null,e1:w.length?Math.max(...w.map(l=>l.kg*(1+l.r/30))):null,vol:w.reduce((a,l)=>a+l.kg*l.r,0),reps:Math.max(...s.map(l=>l.r||0))}});
+    return{d,sets:s,max:w.length?Math.max(...w.map(l=>l.kg)):null,e1:w.length?Math.max(...w.map(l=>l.kg*(1+l.r/30))):null,vol:w.reduce((a,l)=>a+l.kg*l.r,0),reps:Math.max(...s.map(l=>l.r||0)),sec:s.some(l=>l.sec!=null)?Math.max(...s.map(l=>l.sec||0)):null}});
   let best=null,e1=null,vol=null,reps=null;
   sess.forEach(x=>{x.sets.forEach(l=>{if(l.kg!=null&&l.kg>0&&(!best||l.kg>best.kg||(l.kg===best.kg&&l.r>best.r)))best={kg:l.kg,r:l.r,d:x.d}});
     if(x.e1!=null&&(!e1||x.e1>e1.v))e1={v:x.e1,d:x.d};if(x.vol>0&&(!vol||x.vol>vol.v))vol={v:x.vol,d:x.d};if(!reps||x.reps>reps.v)reps={v:x.reps,d:x.d}});
+  let tbest=null;sess.forEach(x=>{if(x.sec!=null&&(!tbest||x.sec>tbest.v))tbest={v:x.sec,d:x.d}});
   const last=S.log.filter(l=>l.k===k).sort((a,b)=>b.t-a.t)[0];
-  return{sess,best,e1,vol,reps,name:last?last.name:k}
+  return{sess,best,e1,vol,reps,tbest,name:last?last.name:k}
 }
 
 /* ---------- libreria esercizi (immagini: Free Exercise DB, pubblico dominio) ---------- */
@@ -664,6 +680,7 @@ function vDay(){
   if(S.days.length&&d.items.some(id=>S.ex[id]&&S.ex[id].rest==null))h+=`<p class="meta" style="margin-top:12px">* recupero non indicato nella scheda: uso ${fmtTime(S.settings.defRest)}. Puoi cambiarlo in Modifica.</p>`;
   return h}
 function prefill(ex,i,logged,prev){
+  if(isTimed(ex)){if(logged)return{tm:logged.sec!=null?fmtTime(logged.sec):''};const q=prev&&prev.sets.find(l=>l.s===i&&l.sec!=null);return{tm:q?fmtTime(q.sec):''}}
   if(logged)return{kg:logged.kg==null?'':fmtKg(logged.kg),r:logged.r};
   const p=prev&&(prev.sets.find(l=>l.s===i)||prev.sets[prev.sets.length-1]);
   const tl=todayLogs(ex.id);const lastToday=tl[tl.length-1];
@@ -681,24 +698,30 @@ function vExercise(){
     <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}</div>
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
     ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>`;
-  h+=`<label for="exNote" class="lvleg" style="display:block;margin-top:12px">✎ Note · tocca per scrivere</label><textarea class="note note-ed" id="exNote" rows="2" placeholder="✎ Tocca per scrivere una nota" aria-label="Note dell'esercizio">${esc(e.note||'')}</textarea>`;
+  const dy=diaryOf(ex.k),td=todayStr(),past=Object.keys(dy).filter(x=>x!==td&&dy[x]).sort().reverse();
+  if(e.note)h+=`<div class="lvleg" style="margin-top:12px">📌 Nota fissa (si cambia da Modifica)</div><div class="note">${esc(e.note)}</div>`;
+  h+=`<label for="exNote" class="lvleg" style="display:block;margin-top:12px">✎ Nota di oggi · tocca per scrivere</label><textarea class="note note-ed" id="exNote" rows="2" placeholder="✎ Tocca per scrivere la nota di oggi" aria-label="Nota di oggi">${esc(dy[td]||'')}</textarea>`;
+  if(past.length)h+=`<div class="diary" aria-label="Diario delle note">${past.map(x=>`<div class="dn"><b>${fmtDate(x)}</b>${esc(dy[x])}</div>`).join('')}</div>`;
   h+=reelBlock(ex);
   if(g.length>1)h+=`<div class="ss" style="margin-top:12px"><span class="ss-label">Superserie ${gi+1} di ${g.length}</span><div>${g.map(id=>id===ex.id?`<b>${esc(S.ex[id].name)}</b>`:esc(S.ex[id].name)).join(' → ')}</div></div>`;
-  h+=`<div class="sets" style="margin-top:16px"><div class="sethead"><span>#</span><span>Kg</span><span>Rip.</span><span>Energia</span><span></span></div>`;
+  const tmd=isTimed(ex);
+  h+=`<div class="sets" style="margin-top:16px"><div class="sethead"><span>#</span><span>${tmd?'Tempo':'Kg'}</span><span>${tmd?'Crono':'Rip.'}</span><span>Energia</span><span></span></div>`;
   for(let i=0;i<rows;i++){const lg=logs.find(l=>l.s===i);const v=prefill(ex,i,lg,prev);
     h+=`<div class="setrow ${lg?'logged':''}">${lg?`<button type="button" class="n ed" data-a="editset" data-v="${i}" aria-label="Modifica serie ${i+1}">${i+1}</button>`:`<span class="n">${i+1}</span>`}
-      <input class="num" id="kg${i}" inputmode="decimal" enterkeyhint="next" placeholder="–" value="${esc(v.kg)}" aria-label="Kg serie ${i+1}">
-      <input class="num" id="rp${i}" inputmode="numeric" enterkeyhint="done" placeholder="–" value="${esc(v.r)}" aria-label="Ripetizioni serie ${i+1}">
+      ${tmd?`<input class="num" id="tm${i}" inputmode="decimal" enterkeyhint="done" placeholder="0:00" value="${esc(v.tm)}" aria-label="Tempo serie ${i+1}">
+      ${SWT.ex===ex.id&&SWT.i===i?`<button type="button" class="sw run" data-a="sw" data-v="${i}" id="swRun" aria-label="Ferma il cronometro">${fmtTime((Date.now()-SWT.start)/1000)}</button>`:`<button type="button" class="sw" data-a="sw" data-v="${i}" aria-label="Avvia il cronometro della serie ${i+1}">▶ Via</button>`}`
+      :`<input class="num" id="kg${i}" inputmode="decimal" enterkeyhint="next" placeholder="–" value="${esc(v.kg)}" aria-label="Kg serie ${i+1}">
+      <input class="num" id="rp${i}" inputmode="numeric" enterkeyhint="done" placeholder="–" value="${esc(v.r)}" aria-label="Ripetizioni serie ${i+1}">`}
       ${lvBtn(ex.id,i,lg)}
       <button type="button" class="ok" data-a="log" data-v="${i}" aria-label="${lg?'Aggiorna':'Salva'} serie ${i+1}"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`}
-  h+=`<p class="lvleg">Energia: tocca per scegliere da 0 a 5 tacche. Serie salvata: tocca il numero per modificarla.</p></div><div class="row" style="margin-top:8px"><button type="button" class="btn small ghost" data-a="addrow">+ Serie</button>${logs.length?`<button type="button" class="btn small ghost danger" data-a="dellog">Togli ultima serie salvata</button>`:''}</div>`;
+  h+=`<p class="lvleg">${tmd?'Tempo: tocca «▶ Via» per partire, ritocca per fermare e salvare. ':''}Energia: tocca per scegliere da 0 a 5 tacche. Serie salvata: tocca il numero per modificarla.</p></div><div class="row" style="margin-top:8px"><button type="button" class="btn small ghost" data-a="addrow">+ Serie</button>${logs.length?`<button type="button" class="btn small ghost danger" data-a="dellog">Togli ultima serie salvata</button>`:''}</div>`;
   h+='<div class="stack" style="margin-top:14px">';
   const runBtn=id=>`<button type="button" class="btn big trun" data-a="tmax"${id?' id="timerBtn"':''}><span class="trun-d">${fmtTime(Math.max(0,Math.ceil((T.end-Date.now())/1000)))}</span><span class="trun-l">Recupero in corso<br>tocca per aprire</span></button>`;
   if(!isLast){const nx=S.ex[g[gi+1]];h+=`<button type="button" class="btn big primary" data-a="ex" data-v="${nx.id}" id="timerBtn">Vai a: ${esc(nx.name)}</button>`+(T.on?runBtn(0):`<button type="button" class="btn full" data-a="timer">Recupero comunque ${fmtTime(restOf(S.ex[g[g.length-1]]))}</button>`)}
   else h+=T.on?runBtn(1):`<button type="button" class="btn big primary" data-a="timer" id="timerBtn">Avvia recupero ${fmtTime(restOf(ex))}</button>`;
   if(g.length>1&&isLast)h+=`<button type="button" class="btn full" data-a="ex" data-v="${g[0]}">Torna a: ${esc(S.ex[g[0]].name)}</button>`;
   h+='</div>';
-  if(prev)h+=`<h2>Ultima volta · ${fmtDate(prev.d)}</h2><p class="prev">${prev.sets.map(fmtSet).join(' · ')}</p>`;
+  if(prev)h+=`<h2>Ultima volta · ${fmtDate(prev.d)}</h2><p class="prev">${prev.sets.map(fmtSet).join(' · ')}</p>${scoreHtml(prev.sets)}`;
   const i=d.items.indexOf(ex.id);const pv=d.items[i-1],nx=d.items[i+1];
   h+=`<div class="row" style="margin-top:18px">${pv?`<button type="button" class="btn" data-a="exr" data-v="${pv}">‹ Precedente</button>`:''}${nx?`<button type="button" class="btn" data-a="exr" data-v="${nx}">Successivo ›</button>`:''}</div>`;
   return h}
@@ -713,12 +736,12 @@ function vHist(){
       const list=Object.values(ex).sort((a,b)=>a.t-b.t);
       return`<div class="card sess"><div><span class="eyebrow">${fmtDate(s.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><h3>${esc(s.day||'Allenamento')}</h3>
         <span class="muted">${list.length} esercizi · ${s.logs.length} serie</span></div>
-        ${list.map(x=>`<div class="sess-ex"><b>${esc(x.name)}</b><span>${x.sets.sort((a,b)=>a.s-b.s).map(fmtSet).join(' · ')}</span></div>`).join('')}</div>`}).join('')+'</div>';
+        ${list.map(x=>{const dn=diaryOf(x.sets[0].k)[s.d];return`<div class="sess-ex"><b>${esc(x.name)}</b><span>${x.sets.sort((a,b)=>a.s-b.s).map(fmtSet).join(' · ')}</span>${dn?`<span class="sess-note">✎ ${esc(dn)}</span>`:''}</div>`}).join('')}</div>`}).join('')+'</div>';
   }else{
     const keys={};S.log.forEach(l=>{if(!keys[l.k]||keys[l.k]<l.t)keys[l.k]=l.t});
     h+='<div class="stack">'+Object.keys(keys).sort((a,b)=>keys[b]-keys[a]).map(k=>{const st=stats(k);
-      return`<button type="button" class="hrow" data-a="hkey" data-v="${esc(k)}"><span class="nm">${esc(st.name)}</span><span class="big">${st.best?fmtKg(st.best.kg)+' kg':st.reps?st.reps.v+' rip':''}</span>
-        <span class="sm">${st.sess.length} allenamenti · ultimo ${fmtDate(st.sess[st.sess.length-1].d)}</span><span class="sm">${spark(st.sess.map(x=>x.max??x.reps))}</span></button>`}).join('')+'</div>';
+      return`<button type="button" class="hrow" data-a="hkey" data-v="${esc(k)}"><span class="nm">${esc(st.name)}</span><span class="big">${st.best?fmtKg(st.best.kg)+' kg':st.tbest?fmtTime(st.tbest.v):st.reps?st.reps.v+' rip':''}</span>
+        <span class="sm">${st.sess.length} allenamenti · ultimo ${fmtDate(st.sess[st.sess.length-1].d)}</span><span class="sm">${spark(st.sess.map(x=>x.max??x.sec??x.reps))}</span></button>`}).join('')+'</div>';
   }
   return h}
 function spark(vals){vals=vals.filter(v=>v!=null);if(vals.length<2)return'record';const W=72,H=22,mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
@@ -746,12 +769,14 @@ function vHistEx(){
   if(hasKg){h+=`<div class="tile"><div class="l">Peso massimo</div><div class="v">${fmtKg(st.best.kg)} kg</div><div class="s">× ${st.best.r} · ${fmtDate(st.best.d)}</div></div>
     <div class="tile"><div class="l">1RM stimato</div><div class="v">${fmtKg(Math.round(st.e1.v*2)/2)} kg</div><div class="s">${fmtDate(st.e1.d)}</div></div>
     <div class="tile"><div class="l">Volume migliore</div><div class="v">${Math.round(st.vol.v).toLocaleString('it-IT')} kg</div><div class="s">kg × rip, ${fmtDate(st.vol.d)}</div></div>`}
-  h+=`<div class="tile"><div class="l">Ripetizioni max</div><div class="v">${st.reps?st.reps.v:'–'}</div><div class="s">${st.reps?fmtDate(st.reps.d):''}</div></div>
-    ${hasKg?'':`<div class="tile"><div class="l">Allenamenti</div><div class="v">${st.sess.length}</div></div>`}</div>`;
+  if(st.tbest)h+=`<div class="tile"><div class="l">Tempo massimo</div><div class="v">${fmtTime(st.tbest.v)}</div><div class="s">${fmtDate(st.tbest.d)}</div></div>`;
+  if(!st.tbest)h+=`<div class="tile"><div class="l">Ripetizioni max</div><div class="v">${st.reps?st.reps.v:'–'}</div><div class="s">${st.reps?fmtDate(st.reps.d):''}</div></div>`;
+  h+=`${hasKg?'':`<div class="tile"><div class="l">Allenamenti</div><div class="v">${st.sess.length}</div></div>`}</div>`;
   if(hasKg){h+=`<div class="seg" style="margin-top:16px"><button type="button" data-a="chart" data-v="max" aria-pressed="${UI.chart==='max'}">Peso massimo</button><button type="button" data-a="chart" data-v="e1" aria-pressed="${UI.chart==='e1'}">1RM stimato</button></div>`;
     h+=`<div class="card">${chart(st.sess.filter(x=>x[UI.chart]!=null).map(x=>({d:x.d,v:Math.round(x[UI.chart]*10)/10})),'kg')}</div>`}
+  else if(st.tbest)h+=`<div class="card" style="margin-top:16px">${chart(st.sess.filter(x=>x.sec!=null).map(x=>({d:x.d,v:x.sec})),'secondi')}</div>`;
   else h+=`<div class="card" style="margin-top:16px">${chart(st.sess.map(x=>({d:x.d,v:x.reps})),'ripetizioni')}</div>`;
-  h+='<h2>Tutti gli allenamenti</h2><div class="card sess">'+st.sess.slice().reverse().map(x=>`<div class="sess-ex"><b>${fmtDate(x.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</b><span>${x.sets.map(fmtSet).join(' · ')}</span></div>`).join('')+'</div>';
+  h+='<h2>Tutti gli allenamenti</h2><div class="card sess">'+st.sess.slice().reverse().map(x=>`<div class="sess-ex"><b>${fmtDate(x.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</b><span>${x.sets.map(fmtSet).join(' · ')}</span>${diaryOf(UI.histKey)[x.d]?`<span class="sess-note">✎ ${esc(diaryOf(UI.histKey)[x.d])}</span>`:''}</div>`).join('')+'</div>';
   return h}
 function vAltro(){
   const p=S.plan;const st=S.settings;
@@ -916,7 +941,8 @@ function editExercise(id,dayId,preLib){
       <label>Ripetizioni<input type="text" name="reps" id="fReps" value="${esc(e.reps)}"></label>
       <label>Recupero<input type="text" inputmode="decimal" name="rest" id="fRest" placeholder="${fmtTime(S.settings.defRest)}" value="${e.rest==null?'':fmtTime(e.rest)}"></label></div>
     <p class="muted" style="margin:-6px 0 0;font-size:21px">Recupero: 2:30, oppure 90 (secondi). Vuoto = ${fmtTime(S.settings.defRest)}.</p>
-    <label>Note<textarea name="note" id="fNote">${esc(e.note||'')}</textarea></label>
+    <div class="set-line"><label for="fTimed">A tempo<div class="muted" style="font-size:20px">Cronometro e minuti al posto di kg e ripetizioni</div></label><input type="checkbox" class="switch" id="fTimed" ${isTimed(ex)?'checked':''}></div>
+    <label>Nota fissa<textarea name="note" id="fNote">${esc(e.note||'')}</textarea></label>
     <div class="photo"><span id="phPrev">${ex.img&&IMG[ex.img]?`<img src="${IMG[ex.img]}" alt="">`:''}</span>
       <button type="button" class="btn small" id="phLib">Immagine dalla libreria</button>
       ${hasScheda?'<button type="button" class="btn small" id="phScheda">Immagine dalla scheda</button>':''}
@@ -946,12 +972,12 @@ function editExercise(id,dayId,preLib){
     const v={name:clean($f('#fName').value),group:clean($f('#fGroup').value),sets:Math.max(1,parseInt($f('#fSets').value,10)||1),
       reps:clean($f('#fReps').value)||'—',rest:parseRestInput($f('#fRest').value),note:$f('#fNote').value.trim()};
     if(!v.name){toast('Scrivi il nome dell\'esercizio');return}
-    o.remove();
+    const timed=$f('#fTimed').checked;o.remove();
     const lib=libId&&LIBM[libId]&&keyOf(LIBM[libId].n)===keyOf(v.name)?libId:null;
-    if(isNew){const nid=uid();S.ex[nid]={id:nid,k:keyOf(v.name),num:null,group:v.group,name:v.name,sets:v.sets,reps:v.reps,rest:v.rest,note:v.note,img:null,src:'manuale',linkNext:false};
+    if(isNew){const nid=uid();S.ex[nid]={id:nid,k:keyOf(v.name),num:null,group:v.group,name:v.name,sets:v.sets,reps:v.reps,rest:v.rest,note:v.note,img:null,src:'manuale',linkNext:false,timed};
       if(lib)S.ex[nid].lib=lib;
       if(newImg){await setImg(nid,newImg);S.ex[nid].img=nid}dayById(dayId).items.push(nid);save();render();toast('Esercizio aggiunto');return}
-    ex.name=v.name;ex.group=v.group;if(lib)ex.lib=lib;else delete ex.lib;
+    ex.name=v.name;ex.group=v.group;if(lib)ex.lib=lib;else delete ex.lib;if(timed!==isTimed(ex))ex.timed=timed;
     if(newImg!==undefined){await setImg(ex.id,newImg);ex.img=newImg?ex.id:null}
     const ch={};['sets','reps','rest','note'].forEach(k=>{if((e[k]??null)!==(v[k]??null)&&!(k==='note'&&(e[k]||'')===v[k]))ch[k]=v[k]});
     if(Object.keys(ch).length){const r=await ask('Vale solo per oggi?',`Hai cambiato ${Object.keys(ch).map(k=>({sets:'serie',reps:'ripetizioni',rest:'recupero',note:'note'}[k])).join(', ')}.`,
@@ -1058,14 +1084,19 @@ function sharedReel(){try{const q=new URLSearchParams(location.search);if(!q.has
     go({tab:'reel',dayId:null,exId:null,histKey:null},false);editReel(null,{url,title})}catch(e){}}
 
 /* ---------- registrazione serie ---------- */
-function logSet(i){const ex=S.ex[UI.exId];if(!ex)return;const kg=parseNum($('#kg'+i).value),r=parseNum($('#rp'+i).value);
-  if(r==null||r<=0){toast('Scrivi le ripetizioni fatte');$('#rp'+i).focus();return}
+function logSet(i,swStart){const ex=S.ex[UI.exId];if(!ex)return;const tmd=isTimed(ex);
+  const sec=tmd?parseRestInput($('#tm'+i).value):null,kg=tmd?null:parseNum($('#kg'+i).value),r=tmd?0:parseNum($('#rp'+i).value);
+  if(tmd&&!sec){toast('Scrivi il tempo, per esempio 1:30');$('#tm'+i).focus();return}
+  if(!tmd&&(r==null||r<=0)){toast('Scrivi le ripetizioni fatte');$('#rp'+i).focus();return}
   const t=todayStr(),d=dayOf(ex.id);let e=S.log.find(l=>l.d===t&&l.ex===ex.id&&l.s===i);
   const others=S.log.filter(l=>l.k===ex.k&&l!==e&&l.kg!=null);const prevMax=others.length?Math.max(...others.map(l=>l.kg)):null;
-  if(!e){e={id:uid(),d:t,ex:ex.id,s:i};S.log.push(e)}
-  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(pq!=null){if(pq>=0)e.en=pq;else delete e.en;delete UI.lv[ex.id][i]}save();
+  if(!e){const tl=todayLogs(ex.id);e={id:uid(),d:t,ex:ex.id,s:i};
+    const rt=RT.get(),lastT=tl.length?Math.max(...tl.map(l=>l.t||0)):0;
+    if(tl.length&&rt&&rt.g&&rt.g.includes(ex.id)&&rt.end>lastT&&rt.end<Date.now()){e.ov=swStart?Math.max(0,Math.round((swStart-rt.end)/1000)):Math.max(0,Math.round((Date.now()-rt.end)/1000-60));RT.clear()}
+    S.log.push(e)}
+  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(tmd)e.sec=sec;else delete e.sec;if(pq!=null){if(pq>=0)e.en=pq;else delete e.en;delete UI.lv[ex.id][i]}save();
   render();
-  if(kg!=null&&prevMax!=null&&kg>prevMax)toast(`Nuovo record: ${fmtKg(kg)} kg`,'rec');else toast(`Serie ${i+1} salvata`);
+  if(tmd)toast(`Serie ${i+1}: ${fmtTime(sec)}`);else if(kg!=null&&prevMax!=null&&kg>prevMax)toast(`Nuovo record: ${fmtKg(kg)} kg`,'rec');else toast(`Serie ${i+1} salvata`);
   const b=$('#timerBtn');if(b){b.classList.add('pulse');b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 
 /* ---------- timer ---------- */
@@ -1076,10 +1107,14 @@ function beep(f,d,w,vol){if(!AC||!S.settings.sound||!S.settings.vol)return;try{c
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gv,t+.02);g.gain.setValueAtTime(gv,t+d-.06);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function endAlarm(){[0,.24,.48].forEach(w=>beep(880,.18,w,.8));beep(1175,.6,.75,.8);if(S.settings.vib&&navigator.vibrate)navigator.vibrate([600,150,600,150,1000])}
 const T={end:0,total:0,iv:null,fired:0,lastBeep:null,on:0,min:0,skipPop:0};
-function startTimer(sec,label){ensureAudio();T.end=Date.now()+sec*1000;T.total=sec;T.fired=0;T.lastBeep=null;T.label=label||'';$('#tLabel').textContent=T.label;
+/* fine dell'ultimo recupero, per misurare lo sforamento tra le serie */
+const RT={get(){try{return JSON.parse(localStorage.getItem('rt')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('rt',JSON.stringify(v))}catch(e){}},clear(){try{localStorage.removeItem('rt')}catch(e){}}};
+const SWT={ex:null,i:-1,start:0,iv:null};
+function swStop(){clearInterval(SWT.iv);SWT.ex=null;SWT.i=-1;SWT.start=0}
+function startTimer(sec,label,g){ensureAudio();T.end=Date.now()+sec*1000;RT.set(g?{g,end:T.end}:null);if(!g)RT.clear();T.total=sec;T.fired=0;T.lastBeep=null;T.label=label||'';$('#tLabel').textContent=T.label;
   T.on=1;showTimer();clearInterval(T.iv);tick();T.iv=setInterval(tick,200);keepAwake();tSync();askNotif()}
 /* il timer vive nell'ora di fine: salvato sul telefono e passato al service worker, che avvisa con una notifica se sei fuori dall'app */
-function tSync(){try{if(T.on)localStorage.setItem('timer',JSON.stringify({end:T.end,total:T.total,label:T.label||''}));else localStorage.removeItem('timer')}catch(e){}
+function tSync(){if(T.on){const rt=RT.get();if(rt&&rt.end!==T.end){rt.end=T.end;RT.set(rt)}}try{if(T.on)localStorage.setItem('timer',JSON.stringify({end:T.end,total:T.total,label:T.label||''}));else localStorage.removeItem('timer')}catch(e){}
   swPost({type:'timer',end:T.on?T.end:0,label:T.label||'',vib:!!S.settings.vib})}
 function swPost(m){try{if(!('serviceWorker'in navigator))return;navigator.serviceWorker.ready.then(r=>{const w=r.active||navigator.serviceWorker.controller;if(w)w.postMessage(m)}).catch(()=>{})}catch(e){}}
 function closeNotifs(){try{navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'timer'})).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})}catch(e){}}
@@ -1165,7 +1200,13 @@ const ACT={
   addrow:()=>{UI.extra[UI.exId]=(UI.extra[UI.exId]||0)+1;render()},
   dellog:async()=>{const l=todayLogs(UI.exId).pop();if(!l)return;const r=await ask('Togliere l\'ultima serie salvata?',`Serie ${l.s+1}: ${fmtSet(l)}`,[{label:'Togli serie',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(r.v){S.log=S.log.filter(x=>x!==l);save();render()}},
-  timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restOf(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name)},
+  timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restOf(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name,g)},
+  sw:v=>{const i=+v,id=UI.exId;
+    if(SWT.ex===id&&SWT.i===i){const st=SWT.start,sec=Math.max(1,Math.round((Date.now()-st)/1000));swStop();const inp=$('#tm'+i);if(inp)inp.value=fmtTime(sec);
+      logSet(i,st);const ex=S.ex[id];if(ex&&i<effective(ex).sets-1&&!T.on)ACT.timer();return}
+    if(SWT.ex){toast('Prima ferma il cronometro in corso');return}
+    if(T.on)closeTimer(false);ensureAudio();beep(880,.12,0,.6);keepAwake();
+    Object.assign(SWT,{ex:id,i,start:Date.now()});SWT.iv=setInterval(()=>{const b=$('#swRun');if(b)b.textContent=fmtTime((Date.now()-SWT.start)/1000)},250);render()},
   tadd:v=>{T.end+=(+v)*1000;T.total=Math.max(T.total+(+v),1);if(T.end>Date.now()){T.fired=0;T.lastBeep=null}tick();tSync()},
   tclose:()=>closeTimer(false),
   tmin:()=>minTimer(false),
@@ -1174,10 +1215,13 @@ const ACT={
     if(!r.v)return;const n=r.f.en===''?null:+r.f.en;
     if(lg){if(n==null)delete lg.en;else lg.en=n;save()}else{(UI.lv[id]=UI.lv[id]||{})[i]=n==null?-1:n}render()},
   editset:async v=>{const i=+v,lg=todayLogs(UI.exId).find(l=>l.s===i);if(!lg)return;
-    const r=await ask(`Modifica serie ${i+1}`,`<div class="row"><label>Kg<input type="text" inputmode="decimal" name="kg" value="${lg.kg==null?'':fmtKg(lg.kg)}"></label><label>Ripetizioni<input type="text" inputmode="numeric" name="r" value="${lg.r}"></label></div><label>Energia</label>${enPicker(lg.en==null?null:lg.en)}`,
+    const tmd=lg.sec!=null;
+    const r=await ask(`Modifica serie ${i+1}`,tmd?`<label>Tempo (min:sec)<input type="text" inputmode="decimal" name="tm" value="${fmtTime(lg.sec)}"></label><label>Energia</label>${enPicker(lg.en==null?null:lg.en)}`:`<div class="row"><label>Kg<input type="text" inputmode="decimal" name="kg" value="${lg.kg==null?'':fmtKg(lg.kg)}"></label><label>Ripetizioni<input type="text" inputmode="numeric" name="r" value="${lg.r}"></label></div><label>Energia</label>${enPicker(lg.en==null?null:lg.en)}`,
       [{label:'Salva',value:1,cls:'primary'},{label:'Elimina serie',value:2,cls:'ghost danger'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(r.v===2){const c=await ask('Eliminare la serie?',`Serie ${i+1}: ${fmtSet(lg)}`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);if(c.v){S.log=S.log.filter(x=>x!==lg);save();render()}return}
-    if(r.v!==1)return;const rr=parseNum(r.f.r);if(rr==null||rr<=0){toast('Scrivi le ripetizioni fatte');return}
+    if(r.v!==1)return;
+    if(tmd){const sc=parseRestInput(r.f.tm);if(!sc){toast('Scrivi il tempo, per esempio 1:30');return}lg.sec=sc;if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`);return}
+    const rr=parseNum(r.f.r);if(rr==null||rr<=0){toast('Scrivi le ripetizioni fatte');return}
     lg.kg=parseNum(r.f.kg);lg.r=Math.round(rr);if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`)},
   tmax:()=>{if(T.on){showTimer();tick()}},
   ttest:()=>startTimer(10,'Prova timer'),
@@ -1213,8 +1257,8 @@ const ACT={
 document.addEventListener('click',e=>{const eo=e.target.closest('.enopt');if(eo){const m=eo.closest('.modal'),h=m&&m.querySelector('input[name=en]');if(h){const on=eo.classList.contains('on');m.querySelectorAll('.enopt').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false')});if(!on){eo.classList.add('on');eo.setAttribute('aria-checked','true')}h.value=on?'':eo.dataset.en}return}
   ensureAudio();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
 function fitNote(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
-function saveNote(t){const ex=S.ex[UI.exId];if(!ex)return;const v=t.value.replace(/\s+$/,'');if((ex.note||'')===v&&!(S.ov[todayStr()]&&S.ov[todayStr()][ex.id]&&'note' in S.ov[todayStr()][ex.id]))return;
-  ex.note=v;const o=S.ov[todayStr()]&&S.ov[todayStr()][ex.id];if(o&&'note' in o){delete o.note;if(!Object.keys(o).length)delete S.ov[todayStr()][ex.id]}save()}
+function saveNote(t){const ex=S.ex[UI.exId];if(!ex)return;const v=t.value.replace(/\s+$/,''),d=todayStr();const m=S.diary[ex.k]=S.diary[ex.k]||{};if((m[d]||'')===v)return;
+  if(v)m[d]=v;else delete m[d];if(!Object.keys(m).length)delete S.diary[ex.k];save()}
 document.addEventListener('focusout',e=>{const t=e.target;if(t.id==='exNote'){saveNote(t);if(t.value!==t.dataset.orig){t.dataset.orig=t.value;toast('Nota salvata')}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='exNote'){fitNote(t);saveNote(t);return}if(t.id==='lbtQ'){UI.libQ=t.value;const l=$('#lbtList');if(l)l.innerHTML=libRows();const z=$('#lbtZoneW');if(z)z.hidden=libCatNow()!=='Stretching'||!!clean(UI.libQ)}});
 document.addEventListener('input',e=>{if(e.target.id==='sVol'){const n=$('#sVolN');if(n)n.textContent=e.target.value+'%'}});
