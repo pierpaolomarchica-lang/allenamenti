@@ -226,6 +226,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .sugb{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--fg);font:23px var(--font-b);width:100%}
 .sugb small{color:var(--accent);font-weight:600;font-size:21px}
 .sugb.on{border-style:solid;border-width:2px}
+.sugb.wimg{grid-template-columns:72px minmax(0,1fr);gap:4px 12px;align-items:center}
+.sugb.wimg>img,.sugb.wimg>.rph{grid-row:span 2;width:72px;height:48px;object-fit:cover;border-radius:8px;background:#fff}
+.rexl{display:grid;gap:6px;max-height:52vh;overflow-y:auto;padding:2px;border-radius:12px}
+.rexh{font:700 20px var(--font-b);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 2px 0}
+.rexl .lib-row.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.rexl .lib-row.all{grid-template-columns:minmax(0,1fr)}
+.rph{display:grid;place-items:center;width:84px;height:56px;border-radius:8px;background:var(--bg);color:var(--muted);font:700 24px var(--font-b)}
 details.reels{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
 details.reels summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer}
 details.reels .stack{padding-bottom:12px}
@@ -1036,20 +1043,22 @@ function editExercise(id,dayId,preLib){
 
 /* ---------- reel: modifica, video offline ---------- */
 function reelExOptions(fs){const seen=new Set(),sch=[],lib=[];if(!fs.length)return{sch,lib};
-  for(const d of S.days)for(const id of d.items){const ex=S.ex[id];if(ex&&!seen.has(ex.k)&&fs.includes(fasciaOf(ex))){seen.add(ex.k);sch.push({k:ex.k,n:ex.name})}}
-  LIB.forEach(r=>{const k=keyOf(r[4]);if(fs.includes(r[1])&&!seen.has(k)){seen.add(k);lib.push({k,n:r[4],lib:r[3]})}});return{sch,lib}}
+  for(const d of S.days)for(const id of d.items){const ex=S.ex[id];if(ex&&!seen.has(ex.k)&&fs.includes(fasciaOf(ex))){seen.add(ex.k);sch.push({k:ex.k,n:ex.name,src:exSrc(ex.k,ex.lib),sub:fasciaOf(ex)})}}
+  LIB.forEach(r=>{const k=keyOf(r[4]);if(fs.includes(r[1])&&!seen.has(k)){seen.add(k);lib.push({k,n:r[4],lib:r[3],src:'lib/'+r[3]+'.webp',sub:r[5]})}});return{sch,lib}}
+function exSrc(k,lib){for(const id in S.ex){const ex=S.ex[id];if(ex.k===k&&ex.img&&IMG[ex.img])return IMG[ex.img]}
+  if(lib&&LIBM[lib])return'lib/'+lib+'.webp';const L=LIB.find(x=>keyOf(x[4])===k);return L?'lib/'+L[3]+'.webp':''}
+function exPic(src,n){return src?`<img loading="lazy" src="${esc(src)}" alt="">`:`<div class="rph" aria-hidden="true">${esc((n||'?').trim().charAt(0))}</div>`}
 function normUrl(u){u=clean(u);if(!u)return'';const m=u.match(/https?:\/\/\S+/i);if(m)return m[0];return/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)?'https://'+u:''}
 function editReel(id,pre){
   const isNew=!id;const r=isNew?Object.assign({title:'',url:'',note:'',fascia:'',fasce:[],exk:null,exn:'',exlib:null},pre||{}):S.reels.find(x=>x.id===id);if(!r)return;
   let sel=fasceR(r).slice(),main=r.fascia||sel[0]||'',exk=r.exk||null,exn=r.exn||'',exlib=r.exlib||null;const fromEx=isNew&&pre&&pre.fromEx?S.ex[pre.fromEx]:null;
-  let newVid,delVid=false;const o=document.createElement('div');o.className='modal';
+  const shared=isNew&&pre&&pre.title?clean(pre.title):'';let newVid,delVid=false;const o=document.createElement('div');o.className='modal';
   o.innerHTML=`<form class="sheet" id="rForm" novalidate><h3>${isNew?'Nuovo reel':'Modifica reel'}</h3>
     <label>Link (Instagram, TikTok, Facebook, YouTube…)<input type="text" inputmode="url" name="url" id="rUrl" value="${esc(r.url)}" placeholder="Incolla qui il link" autocomplete="off"></label>
-    <label>Titolo<input type="text" name="title" id="rTitle" value="${esc(r.title)}" autocomplete="off"></label>
     <div class="rsug" id="rSug" hidden></div>
     <div class="fgrp"><span class="flab">Fasce muscolari <small>(tocca per scegliere, anche più di una)</small></span><div class="fchips" id="rFasce"></div>
       <label id="rMainW" hidden>Fascia principale (★, quella che lavora di più)<select id="rMain"></select></label></div>
-    <label>Esercizio (facoltativo)<select id="rEx"></select></label>
+    <div class="fgrp"><span class="flab">Esercizio (facoltativo)</span><div class="rexl" id="rEx"></div></div>
     <p class="muted" style="margin:-8px 0 0;font-size:21px" id="rExHelp"></p>
     <label>Nota (si legge anche senza internet)<textarea id="rNote" placeholder="Cosa ricordare: tecnica, errori da evitare…">${esc(r.note)}</textarea></label>
     <div class="card" style="padding:12px;display:grid;gap:8px;background:var(--bg)"><b style="color:var(--fg)">Video sul telefono (preferito)</b>
@@ -1062,33 +1071,33 @@ function editReel(id,pre){
   const drawFasce=()=>{if(main&&!sel.includes(main))main='';if(!main&&sel.length)main=sel[0];
     $f('#rFasce').innerHTML=GROUP_LIST.map(g=>`<button type="button" class="fchip${sel.includes(g)?' on':''}${g===main&&sel.length>1?' main':''}" data-f="${esc(g)}" aria-pressed="${sel.includes(g)}">${g===main&&sel.length>1?'★ ':''}${esc(g)}</button>`).join('');
     $f('#rMainW').hidden=sel.length<2;$f('#rMain').innerHTML=sel.map(g=>`<option ${g===main?'selected':''}>${esc(g)}</option>`).join('');fillEx()};
-  const fillEx=()=>{const{sch,lib}=reelExOptions(sel);
-    const opt=x=>`<option value="${esc(x.k)}" ${x.k===exk?'selected':''}>${esc(x.n)}</option>`;
-    let h=`<option value="">${sel.length?'Tutti gli esercizi delle fasce scelte':'Nessuno (scegli prima le fasce)'}</option>`;
-    if(exk&&!sch.concat(lib).some(x=>x.k===exk))h+=`<option value="${esc(exk)}" selected>${esc(exn||exk)}</option>`;
-    if(sch.length)h+=`<optgroup label="Dalla tua scheda">${sch.map(opt).join('')}</optgroup>`;
-    if(lib.length)h+=`<optgroup label="Dalla libreria">${lib.map(opt).join('')}</optgroup>`;
+  let EXL=[];const fillEx=()=>{const{sch,lib}=reelExOptions(sel);EXL=[];
+    const row=x=>{EXL.push(x);const on=x.k===exk;return`<button type="button" class="lib-row${on?' on':''}" data-i="${EXL.length-1}" aria-pressed="${on}">${exPic(x.src,x.n)}<span><b>${on?'✓ ':''}${esc(x.n)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span></button>`};
+    let h=sel.length?`<button type="button" class="lib-row all${exk?'':' on'}" data-i="-1"><span><b>${exk?'':'✓ '}Tutti gli esercizi delle fasce scelte</b></span></button>`:`<p class="muted" style="margin:0;font-size:21px">Scegli prima le fasce muscolari.</p>`;
+    if(exk&&!sch.concat(lib).some(x=>x.k===exk))h+=row({k:exk,n:exn||exk,lib:exlib,src:exSrc(exk,exlib)});
+    if(sch.length)h+=`<div class="rexh">Dalla tua scheda</div>`+sch.map(row).join('');
+    if(lib.length)h+=`<div class="rexh">Dalla libreria</div>`+lib.map(row).join('');
     $f('#rEx').innerHTML=h;
     $f('#rExHelp').textContent=exk?'Il reel compare solo su questo esercizio. Scegli «Tutti» per vederlo su ogni esercizio di '+sel.join(', ')+'.':sel.length?'Il reel compare su ogni esercizio di '+sel.join(', ')+'.':''};
-  const pick=it=>{exk=it.k;exn=it.n;exlib=it.lib||null;if(it.fasce&&it.fasce.length){sel=it.fasce.slice();main=it.fasce[0]}drawFasce();drawSug();
-    if(!clean($f('#rTitle').value))$f('#rTitle').value=it.n};
+  const pick=it=>{exk=it.k;exn=it.n;exlib=it.lib||null;if(it.fasce&&it.fasce.length){sel=it.fasce.slice();main=it.fasce[0]}drawFasce();drawSug()};
   let SUG=[],GF=[];
-  const drawSug=()=>{const text=$f('#rTitle').value+' '+$f('#rNote').value;SUG=suggestEx(text);
+  const drawSug=()=>{const text=shared+' '+$f('#rNote').value;SUG=suggestEx(text);
     if(fromEx&&!SUG.some(x=>x.k===fromEx.k))SUG.unshift({k:fromEx.k,n:fromEx.name,lib:fromEx.lib&&LIBM[fromEx.lib]&&keyOf(LIBM[fromEx.lib].n)===fromEx.k?fromEx.lib:null,fasce:fasceOfEx(fromEx)});
     SUG=SUG.slice(0,3);GF=SUG.length?[]:guessFasce(text).filter(f=>!sel.includes(f));
     const box=$f('#rSug');
     if(!SUG.length&&!GF.length){box.hidden=true;box.innerHTML='';return}
     box.hidden=false;
-    box.innerHTML=SUG.length?`<span class="flab">Esercizio riconosciuto? Tocca per confermare</span>${SUG.map((x,i)=>`<button type="button" class="sugb${x.k===exk?' on':''}" data-i="${i}"><b>${x.k===exk?'✓ ':''}${esc(x.n)}</b><small>${esc((x.fasce||[]).join(' · '))}</small></button>`).join('')}`
-      :`<span class="flab">Fasce proposte dal titolo</span><button type="button" class="sugb" data-g="1"><b>Usa: ${esc(GF.join(', '))}</b></button>`};
+    box.innerHTML=SUG.length?`<span class="flab">Esercizio riconosciuto? Tocca per confermare</span>${SUG.map((x,i)=>`<button type="button" class="sugb wimg${x.k===exk?' on':''}" data-i="${i}">${exPic(exSrc(x.k,x.lib),x.n)}<b>${x.k===exk?'✓ ':''}${esc(x.n)}</b><small>${esc((x.fasce||[]).join(' · '))}</small></button>`).join('')}`
+      :`<span class="flab">Fasce proposte dal testo condiviso</span><button type="button" class="sugb" data-g="1"><b>Usa: ${esc(GF.join(', '))}</b></button>`};
   $f('#rSug').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.g){GF.forEach(f=>{if(!sel.includes(f))sel.push(f)});drawFasce();drawSug();return}
     const it=SUG[+b.dataset.i];if(!it)return;if(it.k===exk){exk=null;exn='';exlib=null;drawFasce();drawSug();return}pick(it)};
   $f('#rFasce').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const g=b.dataset.f;
     if(sel.includes(g))sel=sel.filter(x=>x!==g);else sel.push(g);drawFasce()};
   $f('#rMain').onchange=ev=>{main=ev.target.value;drawFasce()};
-  $f('#rEx').onchange=ev=>{const v=ev.target.value||null;exk=v;const op=ev.target.selectedOptions[0];exn=v&&op?op.textContent:'';
-    const L=v&&LIB.find(x=>keyOf(x[4])===v);exlib=L?L[3]:null;fillEx();drawSug()};
-  let st;const sugLater=()=>{clearTimeout(st);st=setTimeout(drawSug,250)};$f('#rTitle').oninput=sugLater;$f('#rNote').oninput=sugLater;
+  $f('#rEx').onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const it=EXL[+b.dataset.i];const sc=$f('#rEx').scrollTop;
+    if(!it){exk=null;exn='';exlib=null}else{exk=it.k;exn=it.n;exlib=it.lib||(LIB.find(x=>keyOf(x[4])===it.k)||[])[3]||null}
+    fillEx();$f('#rEx').scrollTop=sc;drawSug()};
+  let st;const sugLater=()=>{clearTimeout(st);st=setTimeout(drawSug,250)};$f('#rNote').oninput=sugLater;
   const showVid=()=>{const has=!delVid&&(newVid||VIDS[r.id]!=null);
     $f('#rVidInfo').textContent=newVid?'Nuovo video: '+(newVid.name||'video')+' · '+fmtMB(newVid.size):has?'Video salvato · '+fmtMB(VIDS[r.id]||0)+'. Si guarda anche senza internet.':'Nessun video. Puoi scegliere un video corto già salvato sul telefono (non va nel backup).';
     $f('#rVidDel').hidden=!has};
@@ -1102,11 +1111,11 @@ function editReel(id,pre){
   const rd=$f('#rDel');if(rd)rd.onclick=async()=>{const a=await ask('Eliminare il reel?',`«${esc(r.title||'Reel')}»${VIDS[r.id]!=null?' e il video salvato sul telefono':''}.`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(!a.v)return;o.remove();S.reels=S.reels.filter(x=>x!==r);if(VIDS[r.id]!=null){await DB.del('vid:'+r.id);delete VIDS[r.id]}save();render();toast('Reel eliminato')};
   $f('#rForm').onsubmit=async ev=>{ev.preventDefault();
-    const url=normUrl($f('#rUrl').value),note=$f('#rNote').value.trim();let title=clean($f('#rTitle').value);
+    const url=normUrl($f('#rUrl').value),note=$f('#rNote').value.trim();let title=!isNew&&r.title&&r.title!==r.exn?r.title:'';
     if(clean($f('#rUrl').value)&&!url){toast('Il link non sembra valido');return}
     if(!sel.length){toast('Scegli almeno una fascia muscolare');$f('#rFasce').scrollIntoView({block:'center'});return}
     if(!url&&!note&&!newVid&&VIDS[r.id]==null){toast('Metti almeno un link, una nota o un video');return}
-    if(!title)title=exk?exn:/instagram/i.test(url)?'Reel Instagram':/tiktok/i.test(url)?'Video TikTok':/facebook|fb\.watch/i.test(url)?'Video Facebook':/youtu/i.test(url)?'Video YouTube':'Reel '+main;
+    if(exk)title=exn;else if(!title)title=/instagram/i.test(url)?'Reel Instagram':/tiktok/i.test(url)?'Video TikTok':/facebook|fb\.watch/i.test(url)?'Video Facebook':/youtu/i.test(url)?'Video YouTube':'Reel '+main;
     o.remove();
     const fasce=[main].concat(sel.filter(x=>x!==main));
     const rec=isNew?{id:uid(),t:Date.now()}:r;Object.assign(rec,{title,url,note,fascia:main,fasce,exk,exn:exk?exn:'',exlib:exk?exlib:null});
@@ -1115,7 +1124,7 @@ function editReel(id,pre){
     if(newVid){toast('Salvo il video…');let ok=false;try{await DB.set('vid:'+rec.id,newVid);const b=await DB.get('vid:'+rec.id);ok=!!(b&&b.size)}catch(e){}
       if(ok)VIDS[rec.id]=newVid.size;else{render();await ask('Video non salvato','Non c\'è abbastanza spazio sul telefono oppure il file non si legge. Il reel è salvato con link e nota.',OK);return}}
     render();toast(isNew?'Reel salvato':'Modifiche salvate')};
-  if(isNew)setTimeout(()=>{const t=$f('#rTitle'),u=$f('#rUrl');if(!r.url)u.focus();else{t.focus();t.select()}},50)}
+  if(isNew&&!r.url)setTimeout(()=>$f('#rUrl').focus(),50)}
 async function playVideo(id){const b=await DB.get('vid:'+id);if(!b){toast('Video non trovato su questo telefono');return}
   const url=URL.createObjectURL(b);const r=S.reels.find(x=>x.id===id);const o=document.createElement('div');o.className='modal';o.style.alignItems='center';o.style.background='rgba(0,0,0,.92)';
   o.innerHTML=`<div class="vbox" role="dialog" aria-modal="true" aria-label="Video"><video src="${url}" controls autoplay playsinline loop></video>
