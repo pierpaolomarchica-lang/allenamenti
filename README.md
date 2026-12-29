@@ -3,6 +3,7 @@
 App web per la palestra, installabile su Android e utilizzabile senza internet.
 
 - Importa la scheda EvolutionFit (file .mhtml scaricato da Chrome, oppure .html + immagini).
+- Più schede salvate insieme, con la tendina «Scheda attiva». Oltre a EvolutionFit legge anche schede in un file .json dell'app.
 - Registra peso e ripetizioni di ogni serie.
 - Timer di recupero a schermo intero con suono e vibrazione.
 - Storico, grafici e record personali.

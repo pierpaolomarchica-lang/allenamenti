@@ -193,6 +193,8 @@ h3{font:700 30px var(--font-d);margin:0}
 .lib-row img{width:84px;height:56px;object-fit:cover;border-radius:8px;background:#fff}
 .lib-row b{font-size:21px;display:block;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .lib-row small{display:block;color:var(--accent);font-size:21px;font-weight:600;margin-top:2px}
+.ssel{display:grid;gap:5px;font-weight:600;font-size:22px;color:var(--muted);margin:0 0 14px}
+.ssel select{font:600 24px var(--font-b);padding:11px 12px;border-radius:10px;border:2px solid var(--accent);background:var(--surface);color:var(--fg);width:100%;min-height:46px}
 .libctl label{display:grid;gap:5px;font-weight:600;font-size:22px;color:var(--muted)}
 .libctl select,.libctl input[type=search]{font:24px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);width:100%;min-height:46px}
 .libhero{background:#fff;border-radius:16px;border:1px solid var(--line);overflow:hidden;display:flex;justify-content:center}.libhero img{width:100%;max-width:420px;aspect-ratio:3/2;object-fit:contain}
@@ -301,7 +303,7 @@ details.reels .card{padding:12px}
   </div>
 </div>
 
-<input type="file" id="fImport" multiple hidden accept=".mhtml,.mht,.html,.htm,.zip,image/*,multipart/related,message/rfc822,text/html,application/zip">
+<input type="file" id="fImport" multiple hidden accept=".mhtml,.mht,.html,.htm,.zip,.json,application/json,image/*,multipart/related,message/rfc822,text/html,application/zip">
 <input type="file" id="fRestore" hidden accept=".json,.txt,application/json,text/plain">
 
 <script>
@@ -346,9 +348,12 @@ const DB={db:null,
   del(k){if(!this.db){delete MEM[k];return Promise.resolve()}return this.tx('readwrite',s=>s.delete(k))},
   keys(){return this.db?this.tx('readonly',s=>s.getAllKeys()).then(k=>k||[]):Promise.resolve(Object.keys(MEM))}
 };
-function emptyState(){return {v:1,plan:null,days:[],ex:{},ov:{},log:[],reels:[],diary:{},settings:{defRest:90,sound:true,vol:25,vib:true,awake:true},lastBackup:null}}
+function emptyState(){return {v:1,plan:null,schede:[],scheda:null,days:[],ex:{},ov:{},log:[],reels:[],diary:{},settings:{defRest:90,sound:true,vol:25,vib:true,awake:true},lastBackup:null}}
 function normalize(st){const e=emptyState();const s=Object.assign(e,st||{});s.settings=Object.assign(emptyState().settings,s.settings||{});s.days=s.days||[];s.ex=s.ex||{};s.ov=s.ov||{};s.log=s.log||[];s.reels=Array.isArray(s.reels)?s.reels:[];
   s.reels.forEach(r=>{if(!Array.isArray(r.fasce))r.fasce=r.fascia?[r.fascia]:[];if(r.fascia&&!r.fasce.includes(r.fascia))r.fasce.unshift(r.fascia);if(!r.fascia&&r.fasce.length)r.fascia=r.fasce[0]});
+  /* più schede: S.days contiene solo i giorni della scheda attiva + i giorni extra; le altre schede tengono i loro in schede[].days */
+  if(!Array.isArray(st&&st.schede)){s.schede=[];s.scheda=null;if(s.plan||s.days.some(d=>d.src==='scheda')){s.schede=[{id:'s1',meta:s.plan||{nome:'Scheda'},days:null}];s.scheda='s1'}}
+  if(s.schede.length&&!s.schede.some(x=>x.id===s.scheda)){const x=s.schede[0];s.days=(x.days||[]).concat(s.days);x.days=null;s.scheda=x.id;s.plan=x.meta}
   if(!s.diary||typeof s.diary!=='object'||Array.isArray(s.diary))s.diary={};
   s.log.forEach(l=>{if(l.q!=null){if(l.en==null)l.en={1:1,2:3,3:5}[l.q];delete l.q}});return s}
 let S=emptyState();
@@ -363,9 +368,12 @@ function parseRest(t){const m=String(t||'').match(/(\d+)(?:[.,:](\d+))?/);if(!m)
 function parseRestInput(t){t=String(t||'').trim();if(!t)return null;if(/[.,:]/.test(t))return parseRest(t);const n=parseInt(t,10);if(isNaN(n)||n<=0)return null;return n<=10?n*60:n}
 function parseSerie(t){t=clean(t);const m=t.match(/^(\d+)\s*[x×X]\s*(.+)$/);if(m)return{sets:+m[1],reps:m[2].trim()};return{sets:1,reps:t||'—'}}
 function firstInt(s){const m=String(s||'').match(/^\s*(\d+)/);return m?m[1]:''}
+/* dopo l'ultima serie vale il recupero di cambio muscolo (restEnd), se la scheda lo indica */
+const restNow=ex=>ex.restEnd&&todayLogs(ex.id).length>=effective(ex).sets?ex.restEnd:restOf(ex);
 function restOf(ex){const r=effective(ex).rest;return r==null?S.settings.defRest:r}
 function effective(ex){const o=S.ov[todayStr()]&&S.ov[todayStr()][ex.id];return o?Object.assign({},ex,o,{_ov:true}):ex}
 const dayById=id=>S.days.find(d=>d.id===id);
+const allDays=()=>S.days.concat(...S.schede.map(x=>x.days||[]));
 const dayOf=exId=>S.days.find(d=>d.items.includes(exId));
 function groupsOf(day){const g=[];let cur=[];day.items.forEach((id,i)=>{cur.push(id);const ex=S.ex[id];if(!(ex&&ex.linkNext&&i<day.items.length-1)){g.push(cur);cur=[]}});if(cur.length)g.push(cur);return g}
 function groupOf(exId){const d=dayOf(exId);if(!d)return[exId];return groupsOf(d).find(g=>g.includes(exId))||[exId]}
@@ -475,9 +483,9 @@ const MRULES=[
   [/lat ?machine|lat ?pull|pull ?down|trazion|pull ?ups?\b|chin ?ups?\b|\bchin\b|sbarra|\blat\b/,'Gran dorsale','Romboidi, bicipiti, deltoide posteriore'],
   [/pulley|rematore|\brows?\b|rowing|t ?bar|vogata|low row|high row/,'Dorsale medio (romboidi, trapezio medio) e gran dorsale','Bicipiti, deltoide posteriore'],
   // petto
-  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale basso e medio',DA,(n)=>/cavi alti|\bhigh\b|dall alto|declin/.test(n)],
-  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale alto (fascio clavicolare)',DA,(n)=>/inclin|cavi bassi|dal basso|\blow\b/.test(n)],
-  [/croci|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale (fascio medio)',DA],
+  [/croci|apertur|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale basso e medio',DA,(n)=>/cavi alti|\bhigh\b|dall alto|declin/.test(n)],
+  [/croci|apertur|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale alto (fascio clavicolare)',DA,(n)=>/inclin|cavi bassi|dal basso|\blow\b/.test(n)],
+  [/croci|apertur|\bfly|flye|butterfly|pectoral|peck ?deck|crossover|cross over/,'Pettorale (fascio medio)',DA],
   [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale basso (fascio addominale)','Tricipiti, deltoide anteriore',(n)=>/declin/.test(n)],
   [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale alto (fascio clavicolare)','Deltoide anteriore, tricipiti',(n)=>/inclin/.test(n)],
   [/panca|distension|bench|chest|push ?ups?\b|piegament|\bpett/,'Pettorale (fascio medio)','Deltoide anteriore, tricipiti'],
@@ -598,8 +606,9 @@ async function readZip(u8){
     out.push({name,data})}
   return out}
 async function collectFiles(files){
-  const res={docs:[],imgs:{}};
+  const res={docs:[],imgs:{},plans:[]};
   for(const f of files){const u8=new Uint8Array(await f.arrayBuffer());const nm=f.name.toLowerCase();
+    if(/\.json$/.test(nm)||u8[0]===0x7B){res.plans.push(decodeText(u8));continue}
     if(/\.(mhtml|mht)$/.test(nm)||looksMHTML(u8)){const r=parseMHTML(u8);res.docs.push({html:r.html,base:r.base});Object.assign(res.imgs,r.imgs)}
     else if(/\.zip$/.test(nm)||(u8[0]===0x50&&u8[1]===0x4B&&u8[2]===3)){for(const e of await readZip(u8)){
         if(/\.html?$/i.test(e.name))res.docs.push({html:decodeHtmlBytes(e.data),base:''});
@@ -607,6 +616,16 @@ async function collectFiles(files){
     else if(/\.html?$/.test(nm)||looksHTML(u8))res.docs.push({html:decodeHtmlBytes(u8),base:''});
     else{const mt=sniff(u8);if(mt)addImg(res.imgs,f.name,toDataURL(u8,mt))}}
   return res}
+/* scheda in formato .json dell'app: immagini prese dalla libreria (campo lib) */
+async function parsePlanJson(txt){let j;try{j=JSON.parse(txt)}catch(e){throw new Error('File .json non leggibile.')}
+  if(j&&j.app==='diario-allenamenti')throw new Error('Questo file è un backup: usa «Ripristina backup».');
+  if(!j||j.app!=='diario-allenamenti-scheda'||!Array.isArray(j.days))throw new Error('Questo file .json non è una scheda dell\'app.');
+  let imgFound=0,imgWanted=0;const days=[];
+  for(const d of j.days){const items=[];for(const it of d.items||[]){const name=clean(it.name);if(!name)continue;const lib=LIBM[it.lib]?it.lib:null;let img=null;
+      if(lib){imgWanted++;try{img=await libImg(lib);imgFound++}catch(e){}}
+      items.push({num:items.length+1,group:clean(it.group),name,sets:Math.max(1,parseInt(it.sets,10)||1),reps:clean(it.reps)||'—',rest:+it.rest>0?+it.rest:null,restEnd:+it.restEnd>0?+it.restEnd:null,note:String(it.note||''),lib,img,linkNext:!!it.linkNext})}
+    if(items.length)days.push({name:clean(d.name)||'Giorno '+(days.length+1),notes:(d.notes||[]).map(String),items})}
+  return{meta:Object.assign({},j.meta),days,count:days.reduce((a,d)=>a+d.items.length,0),imgFound,imgWanted}}
 function parseScheda(html,base,imgs){
   const doc=new DOMParser().parseFromString(html,'text/html');
   const meta={};const test=doc.querySelector('.testata');
@@ -645,10 +664,15 @@ function thumb(ex,cls='thumb'){return ex.img&&IMG[ex.img]?`<img class="${cls}" s
 function lastDone(day){let d='';for(const l of S.log)if(l.dayId===day.id&&l.d>d)d=l.d;return d}
 function backupBanner(){if(!S.log.length)return'';const lb=S.lastBackup;const newer=!lb||S.log.some(l=>l.t>lb);if(!newer)return'';const days=lb?Math.floor((Date.now()-lb)/864e5):null;if(days!==null&&days<7)return'';
   return`<div class="banner"><span>${lb?`Ultimo backup ${days} giorni fa.`:'Non hai ancora fatto un backup.'}</span><button type="button" class="btn small primary" data-a="bshare">Salva su Drive</button></div>`}
+const planName=x=>(x.meta&&x.meta.nome)||'Scheda';
+function schedaSel(){if(S.schede.length<2)return'';return`<label class="ssel">Scheda attiva<select id="schedaSel">${S.schede.map(x=>`<option value="${x.id}" ${x.id===S.scheda?'selected':''}>${esc(planName(x))}${x.meta&&x.meta.importedAt?' · dal '+fmtDate(x.meta.importedAt,{day:'numeric',month:'short'}):''}</option>`).join('')}</select></label>`}
+function switchScheda(id){const n=S.schede.find(x=>x.id===id);if(!n||id===S.scheda)return;
+  const cur=S.schede.find(x=>x.id===S.scheda),extra=S.days.filter(d=>d.src!=='scheda');if(cur)cur.days=S.days.filter(d=>d.src==='scheda');
+  S.days=(n.days||[]).concat(extra);n.days=null;S.scheda=id;S.plan=n.meta}
 function vHome(){
   const p=S.plan;let h=`<header class="top"><div class="top-title"><span class="eyebrow">${esc(p&&p.palestra?p.palestra:'Diario allenamenti')}</span><h1>${esc(p&&p.nome?p.nome:'I tuoi allenamenti')}</h1></div></header>`;
   if(p&&(p.scadenza||p.durata))h+=`<p class="meta">${p.durata?esc(p.durata):''}${p.durata&&p.scadenza?' · ':''}${p.scadenza?'scade '+esc(p.scadenza):''}</p>`;
-  h+=backupBanner();
+  h+=schedaSel()+backupBanner();
   if(!S.days.length){
     h+=`<div class="card stack"><h3>Carica la tua scheda</h3>
     <ol class="steps"><li>Apri il link della mail della palestra con Chrome sul telefono.</li><li>Tocca ⋮ in alto a destra, poi la freccia «Scarica».</li><li>Torna qui, tocca «Importa scheda» e scegli il file appena scaricato.</li></ol>
@@ -707,7 +731,7 @@ function vExercise(){
   <div class="hero-img">${ex.img&&IMG[ex.img]?`<img src="${IMG[ex.img]}" alt="">`:''}<div class="info">
     ${muBlock(ex)}
     <div class="target">${e.sets} × ${esc(e.reps)}</div>
-    <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}</div>
+    <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}${ex.restEnd?` · poi <b>${fmtTime(ex.restEnd)}</b> al cambio muscolo`:''}</div>
     ${swapChip(ex)}
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
     ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>`;
@@ -731,8 +755,8 @@ function vExercise(){
   h+=`<p class="lvleg">${tmd?'Tempo: tocca «▶ Via» per partire, ritocca per fermare e salvare. ':''}Energia: tocca per scegliere da 0 a 5 tacche. Serie salvata: tocca il numero per modificarla.</p></div><div class="row" style="margin-top:8px"><button type="button" class="btn small ghost" data-a="addrow">+ Serie</button>${logs.length?`<button type="button" class="btn small ghost danger" data-a="dellog">Togli ultima serie salvata</button>`:''}</div>`;
   h+='<div class="stack" style="margin-top:14px">';
   const runBtn=id=>`<button type="button" class="btn big trun" data-a="tmax"${id?' id="timerBtn"':''}><span class="trun-d">${fmtTime(Math.max(0,Math.ceil((T.end-Date.now())/1000)))}</span><span class="trun-l">Recupero in corso<br>tocca per aprire</span></button>`;
-  if(!isLast){const nx=S.ex[g[gi+1]];h+=`<button type="button" class="btn big primary" data-a="ex" data-v="${nx.id}" id="timerBtn">Vai a: ${esc(nx.name)}</button>`+(T.on?runBtn(0):`<button type="button" class="btn full" data-a="timer">Recupero comunque ${fmtTime(restOf(S.ex[g[g.length-1]]))}</button>`)}
-  else h+=T.on?runBtn(1):`<button type="button" class="btn big primary" data-a="timer" id="timerBtn">Avvia recupero ${fmtTime(restOf(ex))}</button>`;
+  if(!isLast){const nx=S.ex[g[gi+1]];h+=`<button type="button" class="btn big primary" data-a="ex" data-v="${nx.id}" id="timerBtn">Vai a: ${esc(nx.name)}</button>`+(T.on?runBtn(0):`<button type="button" class="btn full" data-a="timer">Recupero comunque ${fmtTime(restNow(S.ex[g[g.length-1]]))}</button>`)}
+  else h+=T.on?runBtn(1):`<button type="button" class="btn big primary" data-a="timer" id="timerBtn">Avvia recupero ${fmtTime(restNow(ex))}</button>`;
   if(g.length>1&&isLast)h+=`<button type="button" class="btn full" data-a="ex" data-v="${g[0]}">Torna a: ${esc(S.ex[g[0]].name)}</button>`;
   h+='</div>';
   if(prev)h+=`<h2>Ultima volta · ${fmtDate(prev.d)}</h2><p class="prev">${prev.sets.map(fmtSet).join(' · ')}</p>${scoreHtml(prev.sets)}`;
@@ -797,9 +821,11 @@ function vAltro(){
   let h=`<header class="top"><div class="top-title"><span class="eyebrow">Impostazioni</span><h1>Scheda e backup</h1></div></header>
   <h2>Scheda</h2><div class="card stack">
     ${p?`<div><b>${esc(p.nome||'Scheda')}</b><div class="muted">${esc([p.obiettivo,p.durata,p.scadenza?'scade '+p.scadenza:''].filter(Boolean).join(' · '))}</div><div class="muted">Importata il ${fmtDate(p.importedAt)}</div></div>`:'<p style="margin:0" class="muted">Nessuna scheda importata.</p>'}
-    <ol class="steps muted"><li>Apri il link della mail con Chrome.</li><li>⋮ → freccia «Scarica».</li><li>«Importa scheda» e scegli il file scaricato (.mhtml). Va bene anche .html con le immagini o uno .zip.</li></ol>
+    ${schedaSel()}
+    <ol class="steps muted"><li>Apri il link della mail con Chrome.</li><li>⋮ → freccia «Scarica».</li><li>«Importa scheda» e scegli il file scaricato (.mhtml). Va bene anche .html con le immagini, uno .zip o una scheda .json.</li></ol>
     <button type="button" class="btn primary full" data-a="import">${p?'Importa nuova scheda':'Importa scheda'}</button>
-    <p class="muted" style="margin:0">Con una nuova scheda storico, record e giorni extra restano.</p></div>
+    <p class="muted" style="margin:0">Una nuova scheda si aggiunge alle altre. Storico, record e giorni extra restano.</p>
+    ${p?'<button type="button" class="btn small ghost danger" data-a="schedadel">Elimina la scheda attiva</button>':''}</div>
   <h2>Backup</h2><div class="card stack">
     <p style="margin:0" class="muted">I dati sono salvati solo su questo telefono. ${S.lastBackup?'Ultimo backup: '+new Date(S.lastBackup).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+'.':'Nessun backup ancora.'}</p>
     <button type="button" class="btn primary full" data-a="bshare">Salva backup su Google Drive</button>
@@ -815,7 +841,7 @@ function vAltro(){
     <div class="set-line"><span>Avviso fuori dall'app<div class="muted" style="font-size:22px">${{granted:'Attivo: notifica con vibrazione',denied:'Bloccato: attivalo da Impostazioni Android → App → notifiche',no:'Non disponibile su questo telefono'}[notifState()]||'Non ancora attivo'}</div></span>${notifState()==='default'?'<button type="button" class="btn small" data-a="notif">Attiva</button>':''}</div>
     <div class="set-line"><span>Prova il timer</span><button type="button" class="btn small" data-a="ttest">10 secondi</button></div></div>
   <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
-  <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${Object.keys(S.ex).length} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
+  <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${S.days.reduce((a,d)=>a+d.items.length,0)} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
   return h}
 function fasceHtml(r){const fs=fasceR(r);return fs.map(f=>f===r.fascia&&fs.length>1?`<span class="chip acc">★ ${esc(f)}</span>`:`<span class="chip">${esc(f)}</span>`).join(' ')}
 function reelCard(r){const v=VIDS[r.id]!=null;
@@ -886,7 +912,7 @@ async function addLibToDay(libId){const L=LIBM[libId];if(!L)return;
   if(!dayById(dayId))return;editExercise(null,dayId,L)}
 function render(){
   expireSwaps();let h;
-  if(UI.tab==='allena'){if(UI.exId&&!S.ex[UI.exId])UI.exId=null;if(UI.dayId&&!dayById(UI.dayId))UI.dayId=null;
+  if(UI.tab==='allena'){if(UI.exId&&(!S.ex[UI.exId]||!dayOf(UI.exId)))UI.exId=null;if(UI.dayId&&!dayById(UI.dayId))UI.dayId=null;
     h=UI.exId?vExercise():UI.dayId?vDay():vHome()}
   else if(UI.tab==='storico')h=UI.histKey?vHistEx():vHist();
   else if(UI.tab==='reel')h=vReel();
@@ -943,7 +969,7 @@ function pickSchedaImg(){return new Promise(res=>{const imgs=schedaImgs();const 
 /* ---------- modifica esercizi ---------- */
 /* ---------- cambio esercizio ---------- */
 function removeEx(id){delete S.ex[id];if(IMG[id])setImg(id,null);Object.keys(S.ov).forEach(d=>{if(S.ov[d])delete S.ov[d][id]})}
-function restoreSwap(id){const x=S.ex[id];if(!x||!x.tmp)return null;const d=dayById(x.tmp.day)||dayOf(id);const o=S.ex[x.tmp.old];
+function restoreSwap(id){const x=S.ex[id];if(!x||!x.tmp)return null;const d=allDays().find(y=>y.items.includes(id));const o=S.ex[x.tmp.old];
   if(d){const i=d.items.indexOf(id);if(i>=0){if(o){d.items[i]=o.id;o.linkNext=!!x.linkNext}else d.items.splice(i,1)}}removeEx(id);return o?o.id:null}
 function expireSwaps(){const t=todayStr();let ch=false;for(const id of Object.keys(S.ex)){const x=S.ex[id];if(x&&x.tmp&&x.tmp.d<t){const o=restoreSwap(id);if(UI.exId===id)UI.exId=o;ch=true}}if(ch)save()}
 async function swapExercise(id,n,mode){const cur=S.ex[id];const d=dayOf(id);if(!cur||!d)return null;
@@ -1197,27 +1223,26 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- import scheda ---------- */
 async function onImport(files){
   if(!files.length)return;toast('Leggo la scheda…');
-  try{const col=await collectFiles(files);if(!col.docs.length)throw new Error('Non trovo la pagina della scheda. Scegli il file scaricato da Chrome (.mhtml) oppure il file .html.');
-    let best=null;for(const d of col.docs){const p=parseScheda(d.html,d.base,col.imgs);if(p.count&&(!best||p.count>best.count))best=p}
+  try{const col=await collectFiles(files);if(!col.docs.length&&!col.plans.length)throw new Error('Non trovo la pagina della scheda. Scegli il file scaricato da Chrome (.mhtml) oppure il file .html.');
+    let best=null;for(const t of col.plans){const p=await parsePlanJson(t);if(p.count&&(!best||p.count>best.count))best=p}
+    for(const d of col.docs){const p=parseScheda(d.html,d.base,col.imgs);if(p.count&&(!best||p.count>best.count))best=p}
     if(!best)throw new Error('Nel file non trovo esercizi nel formato della scheda della palestra.');
-    const hasScheda=S.days.some(d=>d.src==='scheda');
+    const same=S.schede.some(x=>planName(x)===(best.meta.nome||'Scheda'));
     const r=await ask('Importare questa scheda?',`<div><b>${esc(best.meta.nome||'Scheda')}</b>${best.meta.scadenza?'<br>Scade '+esc(best.meta.scadenza):''}</div>
       <div>${best.days.map(d=>`${esc(d.name)}: ${d.items.length} esercizi`).join('<br>')}</div>
       <div>Immagini: ${best.imgFound} su ${best.imgWanted}.${best.imgFound<best.imgWanted?' Per le immagini mancanti puoi scegliere insieme alla pagina anche la cartella o lo .zip delle immagini.':''}</div>
-      ${hasScheda?'<div>La scheda attuale viene sostituita. Storico, record e giorni extra restano.</div>':''}`,
+      ${S.schede.length?'<div>Diventa la scheda attiva. Quella di adesso resta salvata: la ritrovi nella tendina «Scheda attiva».</div>':''}${same?'<div><b>Hai già una scheda con questo nome: ne avrai due.</b></div>':''}`,
       [{label:'Importa',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(r.v)await applyImport(best)}
   catch(err){console.error(err);ask('Import non riuscito',esc(err.message||String(err)),OK)}}
 async function applyImport(p){
-  const keep=S.days.filter(d=>d.src!=='scheda');const moved=[];
-  for(const d of S.days.filter(d=>d.src==='scheda'))for(const id of d.items){const ex=S.ex[id];if(!ex)continue;if(ex.src==='manuale'){ex.linkNext=false;moved.push(id)}else{delete S.ex[id];if(IMG[id])await setImg(id,null)}}
-  if(moved.length)keep.push({id:uid(),name:'Extra dalla scheda precedente',src:'manuale',items:moved,notes:[]});
   const nd=[];
   for(const d of p.days){const day={id:uid(),name:d.name,src:'scheda',items:[],notes:d.notes};
     for(const it of d.items){const id=uid();S.ex[id]={id,k:keyOf(it.name),num:it.num,group:it.group,name:it.name,sets:it.sets,reps:it.reps,rest:it.rest,restRaw:it.restRaw,serieRaw:it.serieRaw,note:it.note,img:null,src:'scheda',linkNext:!!it.linkNext};
+      if(it.lib)S.ex[id].lib=it.lib;if(it.restEnd)S.ex[id].restEnd=it.restEnd;
       if(it.img){await setImg(id,it.img);S.ex[id].img=id}day.items.push(id)}
     const last=S.ex[day.items[day.items.length-1]];if(last)last.linkNext=false;nd.push(day)}
-  S.days=nd.concat(keep);S.ov={};S.plan=Object.assign({},p.meta,{importedAt:todayStr()});await flush();go({tab:'allena',dayId:null,exId:null});toast(`Scheda importata: ${p.count} esercizi`)}
+  const sid=uid();S.schede.push({id:sid,meta:Object.assign({},p.meta,{importedAt:todayStr()}),days:nd});switchScheda(sid);await flush();go({tab:'allena',dayId:null,exId:null});toast(`Scheda importata: ${p.count} esercizi`)}
 
 /* ---------- backup ---------- */
 function backupText(){return JSON.stringify({app:'diario-allenamenti',v:1,created:new Date().toISOString(),state:S,images:IMG})}
@@ -1255,7 +1280,7 @@ const ACT={
   addrow:()=>{UI.extra[UI.exId]=(UI.extra[UI.exId]||0)+1;render()},
   dellog:async()=>{const l=todayLogs(UI.exId).pop();if(!l)return;const r=await ask('Togliere l\'ultima serie salvata?',`Serie ${l.s+1}: ${fmtSet(l)}`,[{label:'Togli serie',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(r.v){S.log=S.log.filter(x=>x!==l);save();render()}},
-  timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restOf(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name,g)},
+  timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restNow(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name,g)},
   sw:v=>{const i=+v,id=UI.exId;
     if(SWT.ex===id&&SWT.i===i){const st=SWT.start,sec=Math.max(1,Math.round((Date.now()-st)/1000));swStop();const inp=$('#tm'+i);if(inp)inp.value=fmtTime(sec);
       logSet(i,st);const ex=S.ex[id];if(ex&&i<effective(ex).sets-1&&!T.on)ACT.timer();return}
@@ -1296,6 +1321,11 @@ const ACT={
     const n=clean(r.f.n);if(r.v&&n){d.name=n;save();render()}},
   daydel:async v=>{const d=dayById(v);const r=await ask('Eliminare il giorno?',`«${esc(d.name)}» e i suoi ${d.items.length} esercizi escono dalla scheda. Le serie registrate restano nei progressi.`,[{label:'Elimina giorno',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(!r.v)return;for(const id of d.items){delete S.ex[id];if(IMG[id])await setImg(id,null)}S.days=S.days.filter(x=>x!==d);UI.edit=false;save();go({dayId:null,exId:null},false)},
+  schedadel:async()=>{const cur=S.schede.find(x=>x.id===S.scheda);if(!cur)return;const r=await ask('Eliminare la scheda?',`«${esc(planName(cur))}» e i suoi giorni vengono tolti dall'app. Storico, record e giorni extra restano.`,[{label:'Elimina scheda',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
+    if(!r.v)return;const gone=S.days.filter(d=>d.src==='scheda');const nx=S.schede.find(x=>x!==cur);
+    if(nx)switchScheda(nx.id);else{S.days=S.days.filter(d=>d.src!=='scheda');S.scheda=null;S.plan=null}
+    S.schede=S.schede.filter(x=>x!==cur);for(const d of gone)for(const id of d.items){const ex=S.ex[id];if(ex&&ex.tmp&&S.ex[ex.tmp.old])removeEx(ex.tmp.old);removeEx(id)}
+    await flush();render();toast('Scheda eliminata')},
   hist:v=>{UI.hist=v;render()},
   hkey:v=>go({histKey:v}),
   chart:v=>{UI.chart=v;render()},
@@ -1319,7 +1349,7 @@ function saveNote(t){const ex=S.ex[UI.exId];if(!ex)return;const v=t.value.replac
 document.addEventListener('focusout',e=>{const t=e.target;if(t.id==='exNote'){saveNote(t);if(t.value!==t.dataset.orig){t.dataset.orig=t.value;toast('Nota salvata')}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='exNote'){fitNote(t);saveNote(t);return}if(t.id==='lbtQ'){UI.libQ=t.value;const l=$('#lbtList');if(l)l.innerHTML=libRows();const z=$('#lbtZoneW');if(z)z.hidden=libCatNow()!=='Stretching'||!!clean(UI.libQ)}});
 document.addEventListener('input',e=>{if(e.target.id==='sVol'){const n=$('#sVolN');if(n)n.textContent=e.target.value+'%'}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='lbtCat'){UI.libCat=t.value;UI.libQ='';UI.libZone='';render();return}if(t.id==='lbtZone'){UI.libZone=t.value;render();return}if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;if(k==='vol'){S.settings.vol=+t.value;save();ensureAudio();[0,.24,.48].forEach(w=>beep(880,.18,w,.8));return}S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='schedaSel'){switchScheda(t.value);UI.edit=false;save();render();toast('Scheda attiva: '+planName(S.schede.find(x=>x.id===S.scheda)));return}if(t.id==='lbtCat'){UI.libCat=t.value;UI.libQ='';UI.libZone='';render();return}if(t.id==='lbtZone'){UI.libZone=t.value;render();return}if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;if(k==='vol'){S.settings.vol=+t.value;save();ensureAudio();[0,.24,.48].forEach(w=>beep(880,.18,w,.8));return}S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('num')){e.preventDefault();const m=t.id.match(/^(kg|rp)(\d+)$/);if(!m)return;if(m[1]==='kg')$('#rp'+m[2]).focus();else logSet(+m[2])}});
 $('#fImport').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';onImport(f)});
 $('#fRestore').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';onRestore(f)});
