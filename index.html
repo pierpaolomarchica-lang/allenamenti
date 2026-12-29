@@ -840,6 +840,9 @@ function vAltro(){
     <div class="set-line"><label for="sAwake">Schermo sempre acceso</label><input type="checkbox" class="switch" id="sAwake" data-set="awake" ${st.awake?'checked':''}></div>
     <div class="set-line"><span>Avviso fuori dall'app<div class="muted" style="font-size:22px">${{granted:'Attivo: notifica con vibrazione',denied:'Bloccato: attivalo da Impostazioni Android → App → notifiche',no:'Non disponibile su questo telefono'}[notifState()]||'Non ancora attivo'}</div></span>${notifState()==='default'?'<button type="button" class="btn small" data-a="notif">Attiva</button>':''}</div>
     <div class="set-line"><span>Prova il timer</span><button type="button" class="btn small" data-a="ttest">10 secondi</button></div></div>
+  <h2>Condividi</h2><div class="card stack">
+    <p style="margin:0" class="muted">Invia a un amico il link per installare l'app. Parte vuota: la tua scheda e il tuo storico non vengono inviati.</p>
+    <button type="button" class="btn primary full" data-a="appshare">Condividi app</button></div>
   <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
   <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${S.days.reduce((a,d)=>a+d.items.length,0)} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
   return h}
@@ -1244,6 +1247,12 @@ async function applyImport(p){
     const last=S.ex[day.items[day.items.length-1]];if(last)last.linkNext=false;nd.push(day)}
   const sid=uid();S.schede.push({id:sid,meta:Object.assign({},p.meta,{importedAt:todayStr()}),days:nd});switchScheda(sid);await flush();go({tab:'allena',dayId:null,exId:null});toast(`Scheda importata: ${p.count} esercizi`)}
 
+/* ---------- condividi app: solo il link, nessun dato ---------- */
+const APP_URL='https://pierpaolomarchica-lang.github.io/allenamenti/';
+async function appShare(){
+  if(navigator.share){try{await navigator.share({title:'Diario Allenamenti',text:'App per gestire gli allenamenti in palestra. Aprila con Chrome, poi ⋮ → Aggiungi a schermata Home.',url:APP_URL});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(APP_URL);toast('Link copiato')}
+  catch(e){await ask('Link dell\'app',`<span style="overflow-wrap:anywhere;user-select:text">${APP_URL}</span>`,OK)}}
 /* ---------- backup ---------- */
 function backupText(){return JSON.stringify({app:'diario-allenamenti',v:1,created:new Date().toISOString(),state:S,images:IMG})}
 const backupName=ext=>`allenamenti-backup-${todayStr()}.${ext}`;
@@ -1331,6 +1340,7 @@ const ACT={
   chart:v=>{UI.chart=v;render()},
   import:()=>$('#fImport').click(),
   restore:()=>$('#fRestore').click(),
+  appshare:()=>appShare(),
   bshare:()=>backupShare(),
   bdl:()=>backupDownload(),
   undorestore:()=>undoRestore(),
