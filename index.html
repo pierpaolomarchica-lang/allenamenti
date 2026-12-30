@@ -333,7 +333,7 @@ function scoreHtml(sets){const sc=scoreOf(sets);if(!sc)return'';
   let h=`<p class="score">Voto <b>${fmt1(sc.v)}</b> · energia ${fmt1(sc.avg)}${sc.ov?` · recupero +${fmtTime(sc.ov)} (−${fmt1(sc.pen)})`:''}${sc.miss?` · ${sc.timed?'tempo −'+fmtTime(sc.miss):'ripetizioni −'+sc.miss} (−${fmt1(sc.rpen)})`:''}</p>`;
   if(sc.v>=9)h+='<div class="tip up">💪 Prova a salire col carico</div>';else if(sc.v<=5)h+='<div class="tip down">⬇️ Prova ad abbassare il carico</div>';return h}
 const diaryOf=k=>S.diary[k]||{};
-const enOf=(exId,i,lg)=>{if(lg)return lg.en;const p=(UI.lv[exId]||{})[i];return p==null||p<0?null:p};
+const enOf=(exId,i,lg)=>{DR.day();if(lg)return lg.en;const p=(UI.lv[exId]||{})[i];return p==null||p<0?null:p};
 function lvBtn(exId,i,lg){const v=enOf(exId,i,lg);return `<button type="button" class="lv${v!=null?' on':''}" data-a="lv" data-v="${i}" aria-label="Energia serie ${i+1}: ${v==null?'non indicata':v+' su 5'}">${v!=null?enBars(v):'–'}</button>`}
 function enPicker(cur){return `<div class="enpick" role="radiogroup" aria-label="Energia">${[0,1,2,3,4,5].map(v=>`<button type="button" class="enopt${cur===v?' on':''}" data-en="${v}" role="radio" aria-checked="${cur===v}">${enBars(v,'big')}${v}</button>`).join('')}</div><input type="hidden" name="en" value="${cur==null?'':cur}">`}
 const clean=t=>String(t||'').replace(/ /g,' ').replace(/\s+/g,' ').trim();
@@ -654,8 +654,18 @@ function parseScheda(html,base,imgs){
 /* ---------- navigazione ---------- */
 const UI={lv:{},tab:'allena',dayId:null,exId:null,edit:false,hist:'sedute',histKey:null,chart:'max',extra:{},libCat:null,reelCat:'',libSel:null,libQ:'',libZone:''};
 function go(p,push=true){Object.assign(UI,p);if(push)history.pushState(snap(),'');render();window.scrollTo(0,0)}
+/* bozze della schermata esercizio: numeri, energia e righe aggiunte restano (anche se l'app si ricarica) finché non si preme ✓; valgono solo per oggi */
+const DR={d:'',v:{},
+  day(){const t=todayStr();if(this.d===t)return;this.d=t;this.v={};UI.lv={};UI.extra={};
+    try{const x=JSON.parse(localStorage.getItem('bozze')||'null');if(x&&x.d===t){this.v=x.v||{};UI.lv=x.lv||{};UI.extra=x.extra||{}}}catch(e){}},
+  save(){try{localStorage.setItem('bozze',JSON.stringify({d:this.d,v:this.v,lv:UI.lv,extra:UI.extra}))}catch(e){}},
+  get(id,i){this.day();return(this.v[id]||{})[i]||{}},
+  set(id,i,f,val){this.day();const x=this.v[id]=this.v[id]||{};(x[i]=x[i]||{})[f]=val;this.save()},
+  del(id,i){this.day();if(this.v[id])delete this.v[id][i];if(UI.lv[id])delete UI.lv[id][i];this.save()}};
+const rowsOf=ex=>{DR.day();const l=todayLogs(ex.id);return Math.max(effective(ex).sets,l.length?l[l.length-1].s+1:0,UI.extra[ex.id]||0)};
 const snap=()=>({tab:UI.tab,dayId:UI.dayId,exId:UI.exId,histKey:UI.histKey,libSel:UI.libSel});
-window.addEventListener('popstate',e=>{if(T.skipPop){T.skipPop=0;return}if(!$('#timer').hidden){minTimer(true);return}const m=document.querySelector('.modal');if(m){m.remove()}
+window.addEventListener('popstate',e=>{if(T.skipPop){T.skipPop=0;return}if(!$('#timer').hidden){if(T.on&&T.end>Date.now())minTimer(true);else closeTimer(true);return}
+  const ms=document.querySelectorAll('.modal');if(ms.length){ms[ms.length-1].remove();T.skipPop=1;history.forward();return}
   Object.assign(UI,{tab:'allena',dayId:null,exId:null,histKey:null,libSel:null},e.state||{});UI.edit=false;render()});
 
 /* ---------- viste ---------- */
@@ -724,7 +734,7 @@ function prefill(ex,i,logged,prev){
   return{kg,r:firstInt(effective(ex).reps)||(p?p.r:'')}}
 function vExercise(){
   const ex=S.ex[UI.exId],e=effective(ex),d=dayOf(ex.id);const logs=todayLogs(ex.id);
-  const rows=Math.max(e.sets,logs.length?logs[logs.length-1].s+1:0)+(UI.extra[ex.id]||0);
+  const rows=rowsOf(ex);
   const prev=prevSession(ex.k);const st=stats(ex.k);const g=groupOf(ex.id);const gi=g.indexOf(ex.id);const isLast=gi===g.length-1;
   let h=`<header class="top">${BACK}<div class="top-title"><span class="eyebrow">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</span><h1>${esc(ex.name)}</h1></div>
     <button type="button" class="btn small" data-a="exedit" data-v="${ex.id}">Modifica</button></header>
@@ -744,8 +754,8 @@ function vExercise(){
   if(g.length>1)h+=`<div class="ss" style="margin-top:12px"><span class="ss-label">Superserie ${gi+1} di ${g.length}</span><div>${g.map(id=>id===ex.id?`<b>${esc(S.ex[id].name)}</b>`:esc(S.ex[id].name)).join(' → ')}</div></div>`;
   const tmd=isTimed(ex);
   h+=`<div class="sets" style="margin-top:16px"><div class="sethead"><span>#</span><span>${tmd?'Tempo':'Kg'}</span><span>${tmd?'Crono':'Rip.'}</span><span>Energia</span><span></span></div>`;
-  for(let i=0;i<rows;i++){const lg=logs.find(l=>l.s===i);const v=prefill(ex,i,lg,prev);
-    h+=`<div class="setrow ${lg?'logged':''}">${lg?`<button type="button" class="n ed" data-a="editset" data-v="${i}" aria-label="Modifica serie ${i+1}">${i+1}</button>`:`<span class="n">${i+1}</span>`}
+  for(let i=0;i<rows;i++){const lg=logs.find(l=>l.s===i);const v0=prefill(ex,i,lg,prev),v=Object.assign({},v0,DR.get(ex.id,i));const dirty=lg&&Object.keys(v0).some(f=>String(v[f])!==String(v0[f]));
+    h+=`<div class="setrow ${lg&&!dirty?'logged':''}">${lg?`<button type="button" class="n ed" data-a="editset" data-v="${i}" aria-label="Modifica serie ${i+1}">${i+1}</button>`:`<span class="n">${i+1}</span>`}
       ${tmd?`<input class="num" id="tm${i}" inputmode="decimal" enterkeyhint="done" placeholder="0:00" value="${esc(v.tm)}" aria-label="Tempo serie ${i+1}">
       ${SWT.ex===ex.id&&SWT.i===i?`<button type="button" class="sw run" data-a="sw" data-v="${i}" id="swRun" aria-label="Ferma il cronometro">${fmtTime((Date.now()-SWT.start)/1000)}</button>`:`<button type="button" class="sw" data-a="sw" data-v="${i}" aria-label="Avvia il cronometro della serie ${i+1}">▶ Via</button>`}`
       :`<input class="num" id="kg${i}" inputmode="decimal" enterkeyhint="next" placeholder="–" value="${esc(v.kg)}" aria-label="Kg serie ${i+1}">
@@ -1168,17 +1178,22 @@ function sharedReel(){try{const q=new URLSearchParams(location.search);if(!q.has
     go({tab:'reel',dayId:null,exId:null,histKey:null},false);editReel(null,{url,title})}catch(e){}}
 
 /* ---------- registrazione serie ---------- */
-function logSet(i,swStart){const ex=S.ex[UI.exId];if(!ex)return;const tmd=isTimed(ex);
+/* esercizi che si fanno di norma senza peso: niente domanda se i kg mancano */
+const NOKG=/trazion|chin ?-?up|pull ?-?up|push ?-?up|piegament|flession\w* (a |sulle |delle )?bracc|\bdip|parallele|crunch|sit ?-?up|leg raise|russian|dead bug|mountain|plank|superman|iperestens|hyperext|fitball|corpo libero|elastic|jump|corda|ruota|ab roller/i;
+function kgExpected(ex){if(NOKG.test(ex.name||'')||/addom|cardio|stretch/i.test(ex.group||'')||/addom/i.test(fasciaOf(ex)||''))return false;
+  const tl=todayLogs(ex.id);if(tl.length&&tl.every(l=>l.kg==null))return false;const all=S.log.filter(l=>l.k===ex.k);return!all.length||all.some(l=>l.kg!=null)}
+function logSet(i,swStart,noKg){const ex=S.ex[UI.exId];if(!ex)return;const tmd=isTimed(ex);
   const sec=tmd?parseRestInput($('#tm'+i).value):null,kg=tmd?null:parseNum($('#kg'+i).value),r=tmd?0:parseNum($('#rp'+i).value);
   if(tmd&&!sec){toast('Scrivi il tempo, per esempio 1:30');$('#tm'+i).focus();return}
   if(!tmd&&(r==null||r<=0)){toast('Scrivi le ripetizioni fatte');$('#rp'+i).focus();return}
+  if(!tmd&&kg==null&&!noKg&&kgExpected(ex)){ask('Salvo senza peso?',`Serie ${i+1}: i kg sono vuoti.`,[{label:'Scrivo i kg',value:null,cls:'primary'},{label:'Salva senza peso',value:1,cls:'ghost'}]).then(a=>{if(a.v)logSet(i,swStart,1);else{const k=$('#kg'+i);if(k)k.focus()}});return}
   const t=todayStr(),d=dayOf(ex.id);let e=S.log.find(l=>l.d===t&&l.ex===ex.id&&l.s===i);
   const others=S.log.filter(l=>l.k===ex.k&&l!==e&&l.kg!=null);const prevMax=others.length?Math.max(...others.map(l=>l.kg)):null;
   if(!e){const tl=todayLogs(ex.id);e={id:uid(),d:t,ex:ex.id,s:i};
     const rt=RT.get(),lastT=tl.length?Math.max(...tl.map(l=>l.t||0)):0;
     if(tl.length&&rt&&rt.g&&rt.g.includes(ex.id)&&rt.end>lastT&&rt.end<Date.now()){e.ov=swStart?Math.max(0,Math.round((swStart-rt.end)/1000)):Math.max(0,Math.round((Date.now()-rt.end)/1000-60));RT.clear()}
     S.log.push(e)}
-  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(tmd)e.sec=sec;else delete e.sec;const tg=targetOf(ex);if(tg)e.tg=tg;else delete e.tg;if(pq!=null){if(pq>=0)e.en=pq;else delete e.en;delete UI.lv[ex.id][i]}save();
+  const pq=(UI.lv[ex.id]||{})[i];Object.assign(e,{t:Date.now(),k:ex.k,name:ex.name,day:d?d.name:'',dayId:d?d.id:'',kg,r:Math.round(r)});if(tmd)e.sec=sec;else delete e.sec;const tg=targetOf(ex);if(tg)e.tg=tg;else delete e.tg;if(pq!=null){if(pq>=0)e.en=pq;else delete e.en}DR.del(ex.id,i);save();
   render();
   if(tmd)toast(`Serie ${i+1}: ${fmtTime(sec)}`);else if(kg!=null&&prevMax!=null&&kg>prevMax)toast(`Nuovo record: ${fmtKg(kg)} kg`,'rec');else toast(`Serie ${i+1} salvata`);
   const b=$('#timerBtn');if(b){b.classList.add('pulse');b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
@@ -1219,7 +1234,7 @@ function tick(){const rem=(T.end-Date.now())/1000,o=$('#timer');
     if(s<=3&&T.lastBeep!==s){T.lastBeep=s;beep(660,.12,0,.5)}}
   else{if(T.min){showTimer();pillUpd()}const over=Math.floor(-rem);o.className='timer done';$('#tDigits').textContent='+'+fmtTime(over);$('#tState').textContent='Vai!';$('#tBar').style.width='100%';
     if(T.fired===0){T.fired=1;endAlarm()}else if(T.fired<4&&over>=15*T.fired){T.fired++;endAlarm()}}}
-function closeTimer(fromPop){clearInterval(T.iv);const wasMin=T.min;T.on=0;T.min=0;tSync();closeNotifs();pillUpd();const vis=!$('#timer').hidden;$('#timer').hidden=true;if(vis&&!fromPop&&history.state&&history.state.timer)history.back();else if(wasMin||fromPop)render()}
+function closeTimer(fromPop){clearInterval(T.iv);const wasMin=T.min;T.on=0;T.min=0;tSync();closeNotifs();pillUpd();const vis=!$('#timer').hidden;$('#timer').hidden=true;if(vis&&!fromPop&&history.state&&history.state.timer){T.skipPop=1;history.back()}if(vis||wasMin||fromPop)render()}
 let WL=null;async function keepAwake(){if(!S.settings.awake||document.visibilityState!=='visible'||WL)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();closeNotifs();if(T.on)tick()}else flush()});
 
@@ -1286,9 +1301,9 @@ const ACT={
   exr:v=>{const d=dayOf(v);history.replaceState(Object.assign(snap(),{exId:v}),'');go({exId:v,dayId:d?d.id:UI.dayId},false)},
   edit:()=>{UI.edit=!UI.edit;render()},
   log:v=>logSet(+v),
-  addrow:()=>{UI.extra[UI.exId]=(UI.extra[UI.exId]||0)+1;render()},
+  addrow:()=>{UI.extra[UI.exId]=rowsOf(S.ex[UI.exId])+1;DR.save();render()},
   dellog:async()=>{const l=todayLogs(UI.exId).pop();if(!l)return;const r=await ask('Togliere l\'ultima serie salvata?',`Serie ${l.s+1}: ${fmtSet(l)}`,[{label:'Togli serie',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
-    if(r.v){S.log=S.log.filter(x=>x!==l);save();render()}},
+    if(r.v){S.log=S.log.filter(x=>x!==l);DR.del(UI.exId,l.s);save();render()}},
   timer:()=>{const g=groupOf(UI.exId);const last=S.ex[g[g.length-1]];startTimer(restNow(last),g.length>1?'Dopo superserie':S.ex[UI.exId].name,g)},
   sw:v=>{const i=+v,id=UI.exId;
     if(SWT.ex===id&&SWT.i===i){const st=SWT.start,sec=Math.max(1,Math.round((Date.now()-st)/1000));swStop();const inp=$('#tm'+i);if(inp)inp.value=fmtTime(sec);
@@ -1302,16 +1317,16 @@ const ACT={
   lv:async v=>{const i=+v,id=UI.exId,lg=todayLogs(id).find(l=>l.s===i);const cur=enOf(id,i,lg);
     const r=await ask(`Energia · serie ${i+1}`,enPicker(cur)+'<p class="muted" style="margin:0;font-size:20px">0 = a terra · 5 = al massimo</p>',[{label:'Ok',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);
     if(!r.v)return;const n=r.f.en===''?null:+r.f.en;
-    if(lg){if(n==null)delete lg.en;else lg.en=n;save()}else{(UI.lv[id]=UI.lv[id]||{})[i]=n==null?-1:n}render()},
+    if(lg){if(n==null)delete lg.en;else lg.en=n;save()}else{(UI.lv[id]=UI.lv[id]||{})[i]=n==null?-1:n;DR.save()}render()},
   editset:async v=>{const i=+v,lg=todayLogs(UI.exId).find(l=>l.s===i);if(!lg)return;
     const tmd=lg.sec!=null;
     const r=await ask(`Modifica serie ${i+1}`,tmd?`<label>Tempo (min:sec)<input type="text" inputmode="decimal" name="tm" value="${fmtTime(lg.sec)}"></label><label>Energia</label>${enPicker(lg.en==null?null:lg.en)}`:`<div class="row"><label>Kg<input type="text" inputmode="decimal" name="kg" value="${lg.kg==null?'':fmtKg(lg.kg)}"></label><label>Ripetizioni<input type="text" inputmode="numeric" name="r" value="${lg.r}"></label></div><label>Energia</label>${enPicker(lg.en==null?null:lg.en)}`,
       [{label:'Salva',value:1,cls:'primary'},{label:'Elimina serie',value:2,cls:'ghost danger'},{label:'Annulla',value:null,cls:'ghost'}]);
-    if(r.v===2){const c=await ask('Eliminare la serie?',`Serie ${i+1}: ${fmtSet(lg)}`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);if(c.v){S.log=S.log.filter(x=>x!==lg);save();render()}return}
+    if(r.v===2){const c=await ask('Eliminare la serie?',`Serie ${i+1}: ${fmtSet(lg)}`,[{label:'Elimina',value:1,cls:'primary'},{label:'Annulla',value:null,cls:'ghost'}]);if(c.v){S.log=S.log.filter(x=>x!==lg);DR.del(lg.ex,i);save();render()}return}
     if(r.v!==1)return;
-    if(tmd){const sc=parseRestInput(r.f.tm);if(!sc){toast('Scrivi il tempo, per esempio 1:30');return}lg.sec=sc;if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`);return}
+    if(tmd){const sc=parseRestInput(r.f.tm);if(!sc){toast('Scrivi il tempo, per esempio 1:30');return}lg.sec=sc;DR.del(lg.ex,i);if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`);return}
     const rr=parseNum(r.f.r);if(rr==null||rr<=0){toast('Scrivi le ripetizioni fatte');return}
-    lg.kg=parseNum(r.f.kg);lg.r=Math.round(rr);if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`)},
+    DR.del(lg.ex,i);lg.kg=parseNum(r.f.kg);lg.r=Math.round(rr);if(r.f.en==='')delete lg.en;else lg.en=+r.f.en;save();render();toast(`Serie ${i+1} aggiornata`)},
   tmax:()=>{if(T.on){showTimer();tick()}},
   ttest:()=>startTimer(10,'Prova timer'),
   notif:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}},
@@ -1357,7 +1372,7 @@ function fitNote(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function saveNote(t){const ex=S.ex[UI.exId];if(!ex)return;const v=t.value.replace(/\s+$/,''),d=todayStr();const m=S.diary[ex.k]=S.diary[ex.k]||{};if((m[d]||'')===v)return;
   if(v)m[d]=v;else delete m[d];if(!Object.keys(m).length)delete S.diary[ex.k];save()}
 document.addEventListener('focusout',e=>{const t=e.target;if(t.id==='exNote'){saveNote(t);if(t.value!==t.dataset.orig){t.dataset.orig=t.value;toast('Nota salvata')}}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='exNote'){fitNote(t);saveNote(t);return}if(t.id==='lbtQ'){UI.libQ=t.value;const l=$('#lbtList');if(l)l.innerHTML=libRows();const z=$('#lbtZoneW');if(z)z.hidden=libCatNow()!=='Stretching'||!!clean(UI.libQ)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='exNote'){fitNote(t);saveNote(t);return}const bz=t.classList&&t.classList.contains('num')&&UI.exId&&t.id.match(/^(kg|rp|tm)(\d+)$/);if(bz){DR.set(UI.exId,+bz[2],bz[1]==='rp'?'r':bz[1],t.value);t.closest('.setrow').classList.remove('logged');return}if(t.id==='lbtQ'){UI.libQ=t.value;const l=$('#lbtList');if(l)l.innerHTML=libRows();const z=$('#lbtZoneW');if(z)z.hidden=libCatNow()!=='Stretching'||!!clean(UI.libQ)}});
 document.addEventListener('input',e=>{if(e.target.id==='sVol'){const n=$('#sVolN');if(n)n.textContent=e.target.value+'%'}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='schedaSel'){switchScheda(t.value);UI.edit=false;save();render();toast('Scheda attiva: '+planName(S.schede.find(x=>x.id===S.scheda)));return}if(t.id==='lbtCat'){UI.libCat=t.value;UI.libQ='';UI.libZone='';render();return}if(t.id==='lbtZone'){UI.libZone=t.value;render();return}if(t.id==='rCat'){UI.reelCat=t.value;render();return}if(t.dataset&&t.dataset.set){const k=t.dataset.set;if(k==='vol'){S.settings.vol=+t.value;save();ensureAudio();[0,.24,.48].forEach(w=>beep(880,.18,w,.8));return}S.settings[k]=t.type==='checkbox'?t.checked:Math.min(900,Math.max(10,parseInt(t.value,10)||90));save();if(k==='awake'){if(t.checked)keepAwake();else if(WL){WL.release();WL=null}}}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('num')){e.preventDefault();const m=t.id.match(/^(kg|rp)(\d+)$/);if(!m)return;if(m[1]==='kg')$('#rp'+m[2]).focus();else logSet(+m[2])}});
