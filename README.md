@@ -16,3 +16,8 @@ Le immagini in `lib/` vengono da [Free Exercise DB](https://github.com/yuhonas/f
 
 ## Reel
 Sezione «Reel»: link (Instagram, TikTok, YouTube) con titolo e nota, divisi per gruppo muscolare, Cardio e Stretching. Un reel compare su tutti gli esercizi di quel gruppo (scheda e libreria) oppure su un esercizio preciso. Per i preferiti si può salvare un video corto sul telefono (IndexedDB), visibile offline. I video non entrano nel backup: solo link e note.
+
+## Muscoli illustrati
+Ogni esercizio mostra il muscolo allenato in rosso pieno e i complementari in tinte via via più chiare. In `lib/m/` ogni inquadratura ha due file: `<vista>.webp` (disegno) e `<vista>-z.webp` (mappa dei muscoli, usata per colorare).
+
+Le immagini in `lib/m/` sono distribuite con licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.it) e derivano da [Écorché](https://github.com/Charleeh/ecorche) (CC BY-SA 4.0), basato su [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science (CC BY 4.0), e [Z-Anatomy](https://www.z-anatomy.com/) di Gauthier Kervyn (CC BY-SA 4.0). Modifiche: inquadrature 2D, colori, nomi italiani, alcuni muscoli nascosti per mostrare quelli profondi.

@@ -185,6 +185,22 @@ h3{font:700 30px var(--font-d);margin:0}
 .mu.gen,.musc .gen{color:var(--muted);font-weight:500}
 .musc{display:grid;gap:2px}
 .musc b{font:700 27px/1.15 var(--font-d);color:var(--accent);letter-spacing:.01em}
+.mufig{margin-top:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
+.mufig .pic{position:relative;aspect-ratio:6/5;background:var(--surface2);container-type:inline-size}
+.mufig .pic canvas,.mufig .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.mufig .pic span{position:absolute;transform:translateY(-50%);width:29.5%;padding:1cqw .4cqw;border-radius:2cqw;background:#fff;color:#121828;font:500 3.7cqw/1.08 var(--font-b);text-align:center;box-shadow:0 1px 3px #0005;overflow-wrap:break-word}
+.mufig .pic span.on{font-weight:700}
+.mufig .low{display:flex;gap:10px;padding:12px 10px;align-items:center}
+.mufig .bod{flex:none;display:flex;gap:2px}
+.mufig .bod div{width:84px;aspect-ratio:560/1160}
+.mufig .bod canvas{width:100%;height:100%;display:block}
+.mufig ol{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:20px;line-height:1.15;min-width:0}
+.mufig li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.mufig li i{width:20px;height:20px;border-radius:6px;margin-top:2px;border:1px solid #0003}
+.mufig li:first-child b{font-size:22px}
+.mutog{margin-top:10px}
+@media (max-width:389px){.mufig .bod div{width:70px}.mufig .low{gap:8px}}
+.mufig li>*{min-width:0;overflow-wrap:break-word}
 .musc .sec{font-size:22px;color:var(--muted)}
 .mprev{font-size:21px;color:var(--accent);font-weight:600;margin-top:-6px;min-height:18px}
 .sheet select,.sheet input[type=search]{font:24px var(--font-b);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;min-height:46px}
@@ -464,8 +480,8 @@ const MRULES=[
   [/presa stretta|close ?grip/,TRI,'Pettorale, deltoide anteriore',(n)=>/panca|bench|press|distension/.test(n)],
   [/tricip/,TRI,''],
   // avambracci e bicipiti
-  [/curl\w* (di |del )?pols|wrist|pols\w* curl|wrist roller/,"Estensori dell'avambraccio",'',(n)=>/invers|giu|down|reverse|pron/.test(n)],
-  [/curl\w* (di |del )?pols|wrist|pols\w* curl|wrist roller|avambracc/,"Flessori dell'avambraccio",''],
+  [/curl\w* (di |del |dei |ai |per i )?pols|wrist|pols\w* curl|wrist roller/,"Estensori dell'avambraccio",'',(n)=>/invers|giu|down|reverse|pron/.test(n)],
+  [/curl\w* (di |del |dei |ai |per i )?pols|wrist|pols\w* curl|wrist roller|avambracc/,"Flessori dell'avambraccio",''],
   [/hammer|martello|curl.* corda|corda.* curl/,'Brachiale e brachioradiale','Bicipite'],
   [/curl invers|reverse curl|curl presa prona|zottman/,'Brachioradiale','Brachiale, bicipite'],
   [/curl.*(inclinat|incline)|(inclinat|incline).*curl|drag curl/,'Bicipite (capo lungo)','Brachiale'],
@@ -697,7 +713,95 @@ function vHome(){
   h+=`<div class="row" style="margin-top:14px"><button type="button" class="btn" data-a="daynew">+ Giorno extra</button></div>`;
   return h}
 function muLine(ex){const m=muscleOf(ex);return m?`<div class="mu${m.gen?' gen':''}">${esc(m.m)}</div>`:''}
-function muBlock(ex){const m=muscleOf(ex);if(!m)return'';return`<div class="musc"><span class="eyebrow">Muscolo allenato</span><b class="${m.gen?'gen':''}">${esc(m.m)}</b>${m.s?`<span class="sec">Anche: ${esc(m.s.toLowerCase())}</span>`:''}</div>`}
+function muBlock(ex){const m=muscleOf(ex);if(!m)return'';const fig=muOn()&&muPlan(m);return`<div class="musc"><span class="eyebrow">Muscolo allenato</span><b class="${m.gen?'gen':''}">${esc(m.m)}</b>${m.s&&!fig?`<span class="sec">Anche: ${esc(m.s.toLowerCase())}</span>`:''}</div>`}
+/* ---------- muscoli illustrati: lib/m/<vista>.webp = disegno, <vista>-z.webp = mappa (valore = indice in MU + 1) ---------- */
+const MU=[["petA","Pettorale alto"],["petM","Pettorale medio"],["petB","Pettorale basso"],["dA","Deltoide anteriore"],["dL","Deltoide laterale"],["dP","Deltoide posteriore"],["trS","Trapezio superiore"],["trM","Trapezio medio"],["trI","Trapezio inferiore"],["dor","Gran dorsale"],["gro","Grande rotondo"],["romb","Romboidi"],["elev","Elevatore della scapola"],["sovra","Sovraspinato"],["infra","Infraspinato"],["prot","Piccolo rotondo"],["sotto","Sottoscapolare"],["dent","Dentato anteriore"],["bL","Bicipite, capo lungo"],["bB","Bicipite, capo breve"],["brac","Brachiale"],["brad","Brachioradiale"],["tL","Tricipite, capo lungo"],["tLa","Tricipite, capo laterale"],["tM","Tricipite, capo mediale"],["fRad","Flessore radiale del carpo"],["fPal","Palmare lungo"],["fUln","Flessore ulnare del carpo"],["eRad","Estensore radiale del carpo"],["eDit","Estensore delle dita"],["eUln","Estensore ulnare del carpo"],["retA","Retto dell'addome, alto"],["retB","Retto dell'addome, basso"],["obE","Obliquo esterno"],["obI","Obliquo interno"],["tras","Trasverso"],["quadL","Quadrato dei lombi"],["lung","Lunghissimo"],["ileo","Ileocostale"],["spin","Spinale"],["psoas","Grande psoas"],["ilia","Iliaco"],["gG","Grande gluteo"],["gM","Medio gluteo"],["gP","Piccolo gluteo"],["tfl","Tensore della fascia lata"],["itb","Bandelletta ileotibiale"],["pir","Piriforme"],["rF","Retto femorale"],["vL","Vasto laterale"],["vM","Vasto mediale"],["sart","Sartorio"],["pett","Pettineo"],["aL","Adduttore lungo"],["aM","Grande adduttore"],["grac","Gracile"],["bF","Bicipite femorale"],["seT","Semitendinoso"],["seM","Semimembranoso"],["gaM","Gastrocnemio, capo mediale"],["gaL","Gastrocnemio, capo laterale"],["sol","Soleo"],["tib","Tibiale anteriore"],["sca","Scaleni"],["scm","Sternocleidomastoideo"],["sple","Splenio del capo"],["semi","Semispinale del capo"]];
+const MV={"petto":{"n":["petA","petM","petB"],"l":{"petA":[542,233],"petM":[406,443],"petB":[458,677],"dA":[692,240],"dL":[817,287],"dP":[869,477],"trS":[525,53],"trM":[642,67],"dor":[697,743],"gro":[700,490],"sotto":[661,450],"brac":[819,777],"brad":[900,940],"tL":[733,427],"tLa":[889,687],"tM":[761,623],"retA":[314,837],"obI":[269,903],"tras":[486,920],"sca":[442,37],"scm":[356,83]}},"spalla":{"n":["dA","dL","dP"],"l":{"petA":[294,363],"petM":[164,620],"petB":[256,707],"dA":[367,440],"dL":[464,427],"dP":[583,517],"trS":[522,100],"trM":[631,207],"trI":[714,500],"dor":[686,850],"gro":[653,663],"infra":[686,593],"dent":[325,817],"bL":[406,837],"bB":[356,917],"brac":[475,883],"tL":[631,843],"tLa":[567,853],"obE":[169,907],"sca":[425,67],"scm":[331,123]}},"spallaA":{"n":["dA","dL","petA"],"l":{"petA":[289,370],"petM":[161,600],"petB":[317,700],"dA":[461,383],"dL":[608,437],"dP":[683,623],"trS":[300,127],"trM":[486,193],"elev":[222,20],"dent":[397,813],"bL":[572,827],"bB":[497,803],"brac":[644,863],"tLa":[697,863],"obE":[192,917],"sca":[208,113],"scm":[111,147]}},"spallaP":{"n":["dL","dP"],"l":{"dL":[336,403],"dP":[478,460],"trS":[797,73],"trM":[797,217],"trI":[858,550],"dor":[697,870],"gro":[619,650],"romb":[806,733],"infra":[703,560],"prot":[608,550],"dent":[794,707],"bL":[278,827],"brac":[294,903],"tL":[486,797],"tLa":[386,840],"lung":[822,753],"scm":[694,50]}},"dorso":{"n":["trS","trM","trI","dor","gro"],"l":{"dL":[369,310],"dP":[406,360],"trS":[575,160],"trM":[539,273],"trI":[556,423],"dor":[522,667],"gro":[458,437],"infra":[483,400],"prot":[450,393],"brad":[297,757],"tL":[397,547],"tLa":[364,540],"tM":[392,653],"fUln":[369,813],"eRad":[308,763],"eDit":[322,850],"eUln":[339,887],"obE":[472,763],"ileo":[575,933],"gG":[514,943],"gM":[472,880],"itb":[431,933],"scm":[544,113],"sple":[553,97]}},"dorsoP":{"n":["romb","elev","gro"],"l":{"dP":[956,560],"trS":[728,253],"trM":[792,453],"trI":[772,697],"dor":[878,903],"gro":[408,740],"romb":[603,603],"elev":[572,423],"sovra":[472,510],"infra":[539,637],"prot":[356,613],"dent":[439,870],"bB":[325,867],"brac":[303,850],"brad":[233,977],"lung":[589,863],"ileo":[519,917],"spin":[664,867],"scm":[581,200],"sple":[636,320],"semi":[625,173]}},"cuffia":{"n":["sovra","infra","prot","gro"],"l":{"petM":[964,827],"gro":[475,737],"sovra":[617,213],"infra":[561,467],"prot":[358,453],"dent":[714,830],"bL":[125,863],"bB":[314,873],"brac":[261,827],"lung":[864,703],"ileo":[750,867],"sca":[811,27],"sple":[983,73]}},"sotto":{"n":["sotto","gro"],"l":{"trS":[356,10],"trM":[481,30],"trI":[325,830],"dor":[603,867],"gro":[619,633],"romb":[333,667],"elev":[278,83],"sovra":[586,73],"infra":[342,620],"prot":[617,453],"sotto":[456,410],"brac":[886,900],"tL":[628,440],"tLa":[931,707],"tM":[781,883],"retA":[86,983],"tras":[508,967],"lung":[228,583],"sca":[167,30]}},"bicipite":{"n":["bL","bB","brac","brad"],"l":{"petA":[342,183],"petM":[253,333],"petB":[364,410],"dA":[450,183],"dL":[544,223],"dP":[572,387],"trS":[300,47],"trM":[394,63],"dor":[433,590],"gro":[436,360],"dent":[400,483],"bL":[542,543],"bB":[492,520],"brac":[589,640],"brad":[617,857],"tLa":[583,467],"tM":[497,693],"fRad":[544,907],"fPal":[517,893],"fUln":[503,967],"eRad":[661,910],"obE":[250,743],"sca":[244,33],"scm":[189,67]}},"braccio":{"n":["bL","bB","brac","brad"],"l":{"petA":[367,110],"petM":[292,220],"petB":[383,257],"dA":[447,117],"dL":[514,140],"dP":[547,233],"trS":[372,20],"trM":[442,27],"dor":[447,507],"dent":[419,337],"bL":[506,367],"bB":[472,357],"brac":[536,417],"brad":[558,650],"tLa":[556,347],"fRad":[514,743],"fPal":[497,737],"fUln":[508,957],"eRad":[583,690],"obE":[297,603],"obI":[317,887],"tras":[294,930],"psoas":[331,940],"ilia":[342,910],"tfl":[417,890],"itb":[453,863],"rF":[392,960],"sart":[367,927],"pett":[303,973],"sca":[322,33],"scm":[272,37]}},"tricipite":{"n":["tL","tLa","tM"],"l":{"dL":[403,117],"dP":[528,130],"trM":[969,20],"trI":[886,260],"dor":[764,677],"gro":[656,290],"romb":[811,363],"infra":[719,210],"prot":[642,200],"dent":[797,343],"bL":[386,427],"brac":[369,573],"brad":[319,800],"tL":[511,537],"tLa":[436,530],"tM":[392,787],"fUln":[464,940],"eRad":[331,877],"eDit":[364,927],"obE":[603,863]}},"avFlex":{"n":["fRad","fPal","fUln","brad"],"l":{"bL":[472,63],"bB":[450,7],"brac":[442,57],"brad":[569,313],"tM":[386,17],"fRad":[506,463],"fPal":[486,540],"fUln":[450,530],"obE":[117,367],"obI":[158,693],"tras":[97,783],"psoas":[94,853],"ilia":[142,837],"gP":[236,707],"tfl":[283,757],"itb":[314,667],"rF":[244,913],"sart":[189,850],"pett":[56,927]}},"avEst":{"n":["eRad","eDit","eUln"],"l":{"trI":[928,43],"dor":[844,213],"brad":[494,283],"tL":[619,87],"tLa":[581,60],"tM":[633,130],"fPal":[533,753],"fUln":[600,370],"eRad":[503,337],"eDit":[522,570],"eUln":[556,487],"obE":[750,290],"lung":[919,557],"ileo":[903,543],"gG":[819,660],"gM":[753,457],"itb":[706,773],"vL":[756,953],"aM":[908,860],"grac":[917,847],"bF":[808,930],"seT":[869,913],"seM":[906,937]}},"addome":{"n":["retA","retB","obE"],"l":{"petM":[550,67],"petB":[592,167],"dL":[786,10],"dP":[792,37],"dor":[667,277],"dent":[650,123],"bL":[781,170],"bB":[739,153],"brac":[814,310],"brad":[856,503],"tL":[703,153],"tLa":[800,77],"tM":[731,273],"fRad":[817,610],"fPal":[819,737],"fUln":[781,650],"retA":[503,337],"retB":[492,670],"obE":[322,457],"psoas":[556,733],"ilia":[597,707],"gG":[508,813],"gP":[644,763],"tfl":[675,790],"itb":[703,800],"pir":[528,780],"rF":[653,927],"sart":[611,870],"pett":[531,917],"aL":[492,950],"grac":[464,943]}},"obliqui":{"n":["obE","dent"],"l":{"petM":[456,70],"petB":[575,63],"dA":[719,20],"dL":[750,27],"dP":[781,47],"dor":[669,387],"dent":[631,160],"bL":[731,190],"bB":[692,177],"brac":[775,237],"brad":[789,533],"tLa":[797,180],"fRad":[733,650],"fPal":[719,720],"fUln":[719,903],"eRad":[819,577],"eDit":[819,693],"retA":[397,387],"retB":[414,707],"obE":[519,443],"obI":[503,827],"tras":[481,867],"psoas":[531,847],"ilia":[542,843],"tfl":[625,833],"itb":[675,813],"rF":[600,947],"sart":[564,893],"pett":[497,947],"aL":[461,987],"grac":[447,963]}},"trasverso":{"n":["tras","retA","retB","obE"],"l":{"petM":[547,60],"petB":[594,140],"dL":[842,10],"dP":[861,23],"dor":[733,263],"gro":[742,17],"dent":[708,120],"bL":[833,160],"bB":[792,150],"brac":[875,243],"brad":[906,500],"tLa":[875,80],"fRad":[853,610],"fPal":[850,740],"fUln":[836,690],"eRad":[939,553],"retA":[497,333],"retB":[503,643],"obE":[342,460],"tras":[597,563],"psoas":[600,867],"ilia":[633,787],"tfl":[717,797],"itb":[756,783],"rF":[689,927],"sart":[647,877],"pett":[567,923],"aL":[522,957],"grac":[503,923]}},"anca":{"n":["psoas","ilia","pett","quadL"],"l":{"petB":[456,17],"dor":[614,203],"dent":[625,43],"bL":[792,93],"bB":[753,57],"brac":[811,120],"brad":[858,343],"tM":[722,87],"fRad":[803,470],"fPal":[808,647],"fUln":[772,543],"eRad":[894,460],"quadL":[486,267],"lung":[458,103],"ileo":[508,220],"psoas":[458,403],"ilia":[550,630],"gG":[461,700],"gM":[650,647],"gP":[614,667],"itb":[678,763],"pir":[469,687],"pett":[483,870],"aL":[431,923],"grac":[397,900]}},"lombari":{"n":["lung","ileo","spin"],"l":{"trM":[644,140],"trI":[628,313],"dor":[664,603],"gro":[400,337],"elev":[500,123],"sovra":[436,177],"infra":[417,250],"prot":[358,247],"dent":[411,433],"brad":[211,700],"tL":[328,450],"tLa":[294,413],"tM":[325,567],"fUln":[294,770],"eRad":[219,730],"eDit":[239,820],"eUln":[261,853],"retB":[522,977],"obE":[425,690],"obI":[467,767],"tras":[453,670],"lung":[522,507],"ileo":[497,667],"spin":[556,467],"gG":[675,930],"gM":[428,887],"itb":[367,913],"pir":[478,960],"scm":[511,20],"sple":[550,97]}},"glutei":{"n":["gG","gM"],"l":{"dor":[581,113],"brad":[14,117],"fUln":[161,143],"eRad":[36,190],"eDit":[67,373],"eUln":[111,247],"obE":[372,43],"lung":[639,323],"ileo":[614,303],"gG":[492,467],"gM":[394,193],"tfl":[258,450],"itb":[314,637],"vL":[392,893],"aM":[414,810],"bF":[464,880],"seT":[550,853],"seM":[589,860]}},"gluteiP":{"n":["pir","gM"],"l":{"dor":[581,113],"brad":[14,117],"fUln":[161,143],"eRad":[36,190],"eDit":[67,373],"eUln":[111,247],"retB":[558,457],"obE":[378,60],"lung":[639,323],"ileo":[606,313],"gG":[831,470],"gM":[419,267],"tfl":[258,450],"itb":[317,637],"pir":[503,397],"vL":[392,893],"pett":[450,663],"aM":[447,723],"bF":[472,847],"seT":[550,840],"seM":[589,850]}},"abduttori":{"n":["gM","tfl","gG","itb"],"l":{"dor":[589,107],"obE":[322,137],"obI":[283,367],"tras":[294,337],"gG":[594,483],"gM":[525,227],"tfl":[350,407],"itb":[442,593],"rF":[325,823],"vL":[347,947],"sart":[333,567],"seT":[561,883],"seM":[519,907]}},"bandelletta":{"n":["itb","tfl","vL","bF"],"l":{"dor":[575,43],"obE":[417,73],"obI":[414,177],"tras":[422,147],"gG":[583,227],"gM":[550,90],"tfl":[461,183],"itb":[506,430],"rF":[439,487],"vL":[458,663],"sart":[442,273],"bF":[547,643],"gaL":[561,933],"tib":[486,957]}},"quad":{"n":["rF","vL","vM","sart"],"l":{"brad":[728,60],"fRad":[689,53],"fPal":[697,193],"fUln":[669,107],"obE":[417,57],"obI":[469,80],"tras":[439,123],"psoas":[467,147],"ilia":[483,123],"tfl":[561,97],"itb":[583,440],"rF":[514,460],"vL":[544,613],"vM":[450,640],"sart":[450,450],"pett":[442,200],"aL":[419,297],"grac":[403,480],"bF":[542,843],"seM":[425,870],"gaM":[436,987],"tib":[514,957]}},"adduttori":{"n":["pett","aL","aM","grac"],"l":{"brad":[794,13],"fRad":[767,23],"fPal":[772,137],"fUln":[733,50],"obE":[467,27],"obI":[422,77],"tras":[506,43],"psoas":[517,73],"ilia":[544,70],"gM":[611,30],"gP":[586,33],"pett":[506,153],"aL":[494,323],"aM":[478,550],"grac":[447,507],"bF":[572,610],"seT":[481,883],"seM":[486,670],"gaM":[469,943],"sol":[497,973],"tib":[558,930]}},"femorali":{"n":["bF","seT","seM"],"l":{"eDit":[214,107],"gG":[503,67],"itb":[403,287],"vL":[425,410],"aM":[581,130],"grac":[597,507],"bF":[475,447],"seT":[550,413],"seM":[581,483],"gaM":[542,860],"gaL":[481,873]}},"polpacci":{"n":["gaM","gaL","sol"],"l":{"itb":[408,17],"grac":[583,20],"bF":[444,67],"seT":[558,83],"seM":[533,53],"gaM":[533,343],"gaL":[467,340],"sol":[469,643]}},"soleo":{"n":["gaM","gaL","sol"],"l":{"itb":[397,57],"vL":[411,40],"bF":[442,77],"seT":[547,63],"seM":[519,47],"gaM":[542,323],"gaL":[483,340],"sol":[472,603],"tib":[400,423]}},"tibia":{"n":["tib","sol"],"l":{"itb":[533,23],"rF":[453,50],"vL":[486,33],"sart":[414,110],"grac":[431,93],"bF":[567,27],"gaM":[431,283],"gaL":[597,217],"sol":[447,437],"tib":[506,400]}},"collo":{"n":["scm","sca","trS"],"l":{"petA":[636,817],"petM":[522,917],"dA":[783,807],"dL":[922,840],"trS":[622,570],"trM":[811,663],"elev":[561,467],"dent":[589,693],"sca":[547,587],"scm":[500,507]}},"colloP":{"n":["sple","semi","elev","trS"],"l":{"dA":[278,657],"dL":[64,763],"dP":[167,820],"trS":[669,387],"trM":[747,637],"gro":[253,967],"romb":[519,807],"elev":[475,600],"sovra":[364,713],"infra":[358,887],"prot":[258,910],"dent":[444,857],"tL":[192,957],"tLa":[133,987],"sca":[456,583],"scm":[481,317],"sple":[553,467],"semi":[539,280]}},"corpoF":{"n":[],"l":{}},"corpoD":{"n":[],"l":{}},"corpoP":{"n":[],"l":{}}};
+const MUI={};MU.forEach((x,i)=>MUI[x[0]]=i+1);
+const MUC=['#D4170A','#F0602F','#F89A66','#FCCBAA'],MUTX=['#fff','#121828','#121828','#121828'];
+const MU_DEEP=['romb','elev','sovra','infra','prot','lung','ileo','spin','quadL','sple','semi'];
+const MU_VIEW={petA:'petto',petM:'petto',petB:'petto',dA:'spallaA',dL:'spalla',dP:'spallaP',trS:'dorso',trM:'dorsoP',trI:'dorso',dor:'dorso',gro:'dorso',romb:'dorsoP',elev:'dorsoP',sovra:'cuffia',infra:'cuffia',prot:'cuffia',sotto:'sotto',dent:'obliqui',
+  bL:'bicipite',bB:'bicipite',brac:'braccio',brad:'braccio',tL:'tricipite',tLa:'tricipite',tM:'tricipite',fRad:'avFlex',fPal:'avFlex',fUln:'avFlex',eRad:'avEst',eDit:'avEst',eUln:'avEst',retA:'addome',retB:'addome',obE:'obliqui',obI:'obliqui',tras:'trasverso',quadL:'lombari',lung:'lombari',ileo:'lombari',spin:'lombari',
+  psoas:'anca',ilia:'anca',gG:'glutei',gM:'abduttori',gP:'abduttori',tfl:'abduttori',itb:'bandelletta',pir:'gluteiP',rF:'quad',vL:'quad',vM:'quad',sart:'quad',pett:'adduttori',aL:'adduttori',aM:'adduttori',grac:'adduttori',bF:'femorali',seT:'femorali',seM:'femorali',gaM:'polpacci',gaL:'polpacci',sol:'soleo',tib:'tibia',sca:'collo',scm:'collo',sple:'colloP',semi:'colloP'};
+/* dal testo del muscolo («Tricipite (capo lungo)») alle chiavi di MU */
+function muKeys(txt,ctx){
+  let t=norm(txt);const out=[];let hit=0;const add=s=>++hit&&s.split(' ').forEach(k=>{if(!out.includes(k))out.push(k)});const has=r=>r.test(t);
+  if(/^ capo /.test(t)&&ctx)t=(/tricip/.test(ctx)?' tricipite':' bicipite')+t;
+  if(has(/tutto il corpo/)){add('rF vL vM gG bF seT seM gaM gaL sol petM dor retA retB obE dA dL dP trM bL bB tL tLa');return out}
+  if(has(/ gambe /))add('rF vL vM gG bF seT seM gaM gaL');
+  if(has(/ braccia /))add('bL bB tL tLa tM');
+  if(has(/pettoral/)){const n=hit;if(has(/pettorale alto|clavicolare/))add('petA');if(has(/fascio medio|basso e medio/))add('petM');if(has(/pettorale basso/))add('petB');if(hit===n)add('petM petA petB')}
+  if(has(/dorsale medio/))add('romb trM');
+  if(has(/romboid/))add('romb');
+  if(has(/gran dorsale| dorsali /))add('dor');
+  if(has(/ schiena /))add('dor lung ileo spin');
+  if(has(/cuffia|rotator/))add(has(/sottoscapolare/)?'sotto':'infra prot sovra');
+  if(has(/deltoid|spall/)){const n=hit;if(has(/deltoide anteriore/))add('dA');if(has(/deltoide laterale|anteriore e laterale/))add('dL');if(has(/deltoide posteriore/))add('dP');if(hit===n)add('dL dA dP')}
+  if(has(/trapezi/)){const n=hit;if(has(/trapezio superiore/))add('trS');if(has(/trapezio medio/))add('trM');if(hit===n)add('trS trM trI')}
+  if(has(/elevatore/))add('elev');if(has(/dentato/))add('dent');
+  if(has(/bicipit[ei](?! femorale)/))add(has(/bicipite capo lungo/)?'bL':has(/bicipite capo breve/)?'bB':'bL bB');
+  if(/ brachiale /.test(t.replace('bicipite brachiale','')))add('brac');
+  if(has(/brachioradiale/))add('brad');
+  if(has(/tricipit/)){const n=hit;if(has(/capo lungo/))add('tL');if(has(/capo laterale/))add('tLa');if(has(/capo mediale|laterale e mediale/))add('tM');if(hit===n)add('tL tLa tM')}
+  if(has(/avambracc/)){const f=has(/flessori/),e=has(/estensori/);if(f||!e)add('fRad fPal fUln');if(e||!f)add('eRad eDit eUln')}
+  if(has(/trasverso/))add('tras');
+  if(has(/retto dell addome|retto e trasverso|^( cardio)? addome /))add(has(/parte alta/)?'retA':has(/parte bassa/)?'retB':'retA retB');
+  if(has(/obliqu/))add('obE');
+  if(has(/flessori dell anca|ileopsoas/))add('psoas ilia');
+  if(has(/erettori|lombari|colonna/))add('lung ileo spin');
+  if(has(/quadrato dei lombi/))add('quadL');
+  if(has(/ medio (e piccolo )?gluteo/))add('gM');if(has(/piccolo gluteo/))add('gP');
+  if(has(/piriforme/))add('pir');
+  if(has(/grande gluteo| glutei /))add('gG');
+  if(has(/tensore/))add('tfl');if(has(/bandelletta/))add('itb tfl');
+  if(has(/quadricip/))add(has(/vasto laterale/)?'vL':has(/retto femorale (?!e vasti)/)?'rF':'rF vL vM');
+  if(has(/adduttori/))add('aL aM pett grac');
+  if(has(/ femorali /)){if(has(/bicipite femorale/))add('bF');else if(has(/semitendinoso/))add('seT seM');else add('bF seT seM')}
+  if(has(/gastrocnemio/))add('gaM gaL');if(has(/soleo/))add('sol');if(has(/polpacci/)&&!has(/gastrocnemio|soleo/))add('gaM gaL sol');
+  if(has(/caviglie/))add('tib sol gaM gaL');
+  if(has(/scaleni/))add('sca');if(has(/ collo /))add('sple semi trS');
+  /* il muscolo nominato per primo decide l'inquadratura */
+  const w=['petto','spall','dorso','lombari','quad','femorali','glutei'],at={petto:/pettoral/,spall:/deltoid|spall/,dorso:/dorsal/,lombari:/erettori|lombar/,quad:/quadricip/,femorali:/ femorali/,glutei:/grande gluteo|glutei/};
+  const pos=k=>{const v=MU_VIEW[k],g=w.find(x=>v.startsWith(x));const i=g?t.search(at[g]):-1;return i<0?500:i};
+  if(has(/quadricip|femorali|glute/)&&!has(/adduttori e grande|piriforme/))out.sort((a,b)=>pos(a)-pos(b));
+  return out}
+const MUP={};
+function muPlan(m){if(!m)return null;const id=m.m+'|'+m.s;if(id in MUP)return MUP[id];
+  const tier={},grp={},leg=[];const put=(txt,n,ctx)=>{const ks=muKeys(txt,ctx).filter(k=>!(k in tier));if(!ks.length)return 0;ks.forEach(k=>{tier[k]=n;grp[k]=leg.length});leg.push([capFirst(txt),n]);return 1};
+  const main=m.m.replace(/^(Cardio|Allungamento|Rilascio|Mobilità) · /,'');
+  const first=muKeys(main)[0];if(!first||!put(main,0))return MUP[id]=null;
+  let n=1;(m.s||'').split(/, /).filter(Boolean).forEach(s=>{if(put(s,Math.min(n,3),norm(m.m)))n++});
+  return MUP[id]={id,tier,grp,leg,view:MU_VIEW[first],back:Object.keys(tier).some(k=>MU_DEEP.includes(k))?'corpoP':'corpoD'}}
+function muOn(){try{return localStorage.getItem('muscoli')!=='0'}catch(e){return true}}
+function muFig(m){const p=muPlan(m);if(!p)return'';
+  if(!muOn())return`<button type="button" class="btn small ghost mutog" data-a="mutog">Mostra i muscoli</button>`;
+  const V=MV[p.view],H=300,G=44;let ks=Object.keys(V.l).filter(k=>k in p.tier).sort((a,b)=>p.tier[a]-p.tier[b]);
+  /* complementari con più capi: un'etichetta sola, sul capo più vicino al centro */
+  const nm={},cen=k=>Math.hypot(V.l[k][0]-500,V.l[k][1]-500);for(const g of new Set(ks.map(k=>p.grp[k]))){const a=ks.filter(k=>p.grp[k]===g);if(p.tier[a[0]]&&a.length>1){a.sort((i,j)=>cen(i)-cen(j));nm[a[0]]=p.leg[g][0];ks=ks.filter(k=>k===a[0]||p.grp[k]!==g)}}
+  ks=ks.slice(0,7);ks=ks.concat(V.n.filter(k=>V.l[k]&&!(k in p.tier)).slice(0,Math.max(0,6-ks.length)));
+  const L=ks.map(k=>({k,x:V.l[k][0]/1000,y:V.l[k][1]/1000*H})).sort((a,b)=>a.x-b.x);const h=Math.ceil(L.length/2);
+  let q=L.filter(o=>o.x<.5),r=L.filter(o=>o.x>=.5);if(Math.abs(q.length-r.length)>1){q=L.slice(0,h);r=L.slice(h)}
+  let sv='',sp='';[q,r].forEach((a,right)=>{a.sort((i,j)=>i.y-j.y);let y=-99;const ys=a.map(o=>y=Math.max(o.y,y+G,24));let lim=H-24;for(let i=ys.length-1;i>=0;i--){ys[i]=Math.min(ys[i],lim);lim=ys[i]-G}
+    a.forEach((o,i)=>{const t=p.tier[o.k],d=`M${right?252:108} ${ys[i]}L${o.x*360} ${o.y}`;
+      sv+=`<path d="${d}" stroke="#fff" stroke-width="3"/><path d="${d}" stroke="#121828" stroke-width="1.2"/><circle cx="${o.x*360}" cy="${o.y}" r="3.2" fill="#121828" stroke="#fff" stroke-width="1.4"/>`;
+      sp+=`<span class="${t!=null?'on':''}" style="top:${ys[i]/H*100}%;${right?'right':'left'}:1%${t!=null?`;background:${MUC[t]};color:${MUTX[t]}`:''}">${esc(nm[o.k]||MU[MUI[o.k]-1][1])}</span>`})});
+  return`<div class="mufig" role="img" aria-label="${esc('Muscoli: '+p.leg.map(l=>l[0]).join(', '))}"><div class="pic"><div data-mu="${esc(p.id)}" data-v="${p.view}"></div><svg viewBox="0 0 360 ${H}" fill="none">${sv}</svg>${sp}</div>
+    <div class="low"><div class="bod"><div data-mu="${esc(p.id)}" data-v="corpoF"></div><div data-mu="${esc(p.id)}" data-v="${p.back}"></div></div>
+    <ol>${p.leg.map(l=>`<li><i style="background:${MUC[l[1]]}"></i>${l[1]?`<span>${esc(l[0])}</span>`:`<b>${esc(l[0])}</b>`}</li>`).join('')}</ol></div></div>
+    <button type="button" class="btn small ghost mutog" data-a="mutog">Nascondi i muscoli</button>`}
+const MUCACHE=new Map();
+const muImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+async function muPaint(p,v){const key=p.id+'>'+v;if(MUCACHE.has(key))return MUCACHE.get(key);
+  const[a,z]=await Promise.all([muImg(`lib/m/${v}.webp`),muImg(`lib/m/${v}-z.webp`)]);const W=a.naturalWidth,H=a.naturalHeight;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(z,0,0);const zd=x.getImageData(0,0,W,H).data;x.clearRect(0,0,W,H);x.drawImage(a,0,0);const im=x.getImageData(0,0,W,H),d=im.data;
+  const col=[];for(const k in p.tier){const h=parseInt(MUC[p.tier[k]].slice(1),16);col[MUI[k]]=[h>>16,h>>8&255,h&255]}
+  for(let i=0;i<zd.length;i+=4){const k=zd[i],q=col[k];if(!q)continue;let f=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/195;if(f>1.18)f=1.18;
+    const r=zd[i+8],b=zd[i+W*8];if((r!==k&&col[r])||(b!==k&&col[b]))f*=.5; /* bordo tra due fasci colorati */
+    d[i]=q[0]*f;d[i+1]=q[1]*f;d[i+2]=q[2]*f}
+  x.putImageData(im,0,0);MUCACHE.set(key,c);if(MUCACHE.size>9)MUCACHE.delete(MUCACHE.keys().next().value);return c}
+function muDraw(){document.querySelectorAll('[data-mu]').forEach(e=>{const p=MUP[e.dataset.mu];
+  muPaint(p,e.dataset.v).then(c=>{if(e.isConnected)e.replaceChildren(c)}).catch(()=>{const f=e.closest('.mufig');if(f&&e.closest('.pic'))f.querySelector('.pic').remove();else e.remove()})})}
 function exCard(id){const ex=S.ex[id];if(!ex)return'';const e=effective(ex);const done=todayLogs(id).length;
   const card=`<button type="button" class="ex" ${UI.edit?'tabindex="-1"':`data-a="ex" data-v="${id}"`}>${thumb(ex)}
     <div><div class="gr">${ex.num?ex.num+' · ':''}${esc(ex.group||'')}</div><div class="nm">${esc(ex.name)}</div>${muLine(ex)}${(n=>n?`<span class="chip acc reelchip" role="button" data-a="rlist" data-v="${id}">▶ ${n} reel</span>`:'')(reelsFor(ex.k,fasciaOf(ex),ex.lib).length)}
@@ -744,7 +848,7 @@ function vExercise(){
     <div class="muted">Recupero <b>${fmtTime(restOf(ex))}</b>${e.rest==null?' (predefinito)':''}${ex.restEnd?` · poi <b>${fmtTime(ex.restEnd)}</b> al cambio muscolo`:''}</div>
     ${swapChip(ex)}
     ${e._ov?`<div><span class="chip warn">modificato solo oggi</span> <button type="button" class="btn small ghost" data-a="ovreset" data-v="${ex.id}">Ripristina</button></div>`:''}
-    ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>`;
+    ${st.best?`<div class="muted">Record <b>${fmtKg(st.best.kg)} kg × ${st.best.r}</b></div>`:''}</div></div>${muFig(muscleOf(ex))}`;
   const dy=diaryOf(ex.k),td=todayStr(),past=Object.keys(dy).filter(x=>x!==td&&dy[x]).sort().reverse();
   if(e.note)h+=`<div class="lvleg" style="margin-top:12px">📌 Nota fissa (si cambia da Modifica)</div><div class="note">${esc(e.note)}</div>`;
   h+=`<label for="exNote" class="lvleg" style="display:block;margin-top:12px">✎ Nota di oggi · tocca per scrivere</label><textarea class="note note-ed" id="exNote" rows="2" placeholder="✎ Tocca per scrivere la nota di oggi" aria-label="Nota di oggi">${esc(dy[td]||'')}</textarea>`;
@@ -854,6 +958,7 @@ function vAltro(){
     <p style="margin:0" class="muted">Invia a un amico il link per installare l'app. Parte vuota: la tua scheda e il tuo storico non vengono inviati.</p>
     <button type="button" class="btn primary full" data-a="appshare">Condividi app</button></div>
   <p class="meta" style="margin-top:16px">Libreria: ${LIB.length} esercizi. Immagini da Free Exercise DB (github.com/yuhonas/free-exercise-db), di pubblico dominio.</p>
+  <p class="meta" style="overflow-wrap:anywhere">Immagini dei muscoli: ricavate da Écorché (github.com/Charleeh/ecorche), licenza CC BY-SA 4.0, con colori e nomi aggiunti. Basato su BodyParts3D, © The Database Center for Life Science, CC BY 4.0, e Z-Anatomy di Gauthier Kervyn, CC BY-SA 4.0. Le immagini in lib/m restano CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).</p>
   <p class="meta" style="margin-top:16px">${S.log.length} serie registrate · ${S.days.reduce((a,d)=>a+d.items.length,0)} esercizi in scheda${PERSIST?' · memoria protetta':''}</p>`;
   return h}
 function fasceHtml(r){const fs=fasceR(r);return fs.map(f=>f===r.fascia&&fs.length>1?`<span class="chip acc">★ ${esc(f)}</span>`:`<span class="chip">${esc(f)}</span>`).join(' ')}
@@ -911,7 +1016,7 @@ function vLibEx(){const r=LIB.find(x=>x[3]===UI.libSel);const k=keyOf(r[4]);cons
   const inS=[];for(const d of S.days)for(const id of d.items){const ex=S.ex[id];if(ex&&ex.k===k)inS.push(d.name)}
   return`<header class="top">${BACK}<div class="top-title"><span class="eyebrow">${esc(r[1])}${r[2]?' · '+esc(r[2]):''}</span><h1>${esc(r[4])}</h1></div></header>
   <div class="libhero"><img src="lib/${esc(r[3])}.webp" alt=""></div>
-  <div class="musc" style="margin-top:12px"><span class="eyebrow">Muscolo allenato</span><b>${esc(r[5])}</b>${r[6]?`<span class="sec">Anche: ${esc(r[6].toLowerCase())}</span>`:''}</div>
+  <div class="musc" style="margin-top:12px"><span class="eyebrow">Muscolo allenato</span><b>${esc(r[5])}</b>${r[6]&&!(muOn()&&muPlan({m:r[5],s:r[6]}))?`<span class="sec">Anche: ${esc(r[6].toLowerCase())}</span>`:''}</div>${muFig({m:r[5],s:r[6]})}
   ${inS.length?`<p class="muted" style="margin:10px 0 0">Già nella tua scheda: ${esc([...new Set(inS)].join(', '))}</p>`:''}
   <button type="button" class="btn primary full" style="margin-top:14px" data-a="libadd" data-v="${esc(r[3])}">+ Aggiungi a un giorno</button>
   <h2>Reel${rs.length?' ('+rs.length+')':''}</h2><div class="stack">${rs.map(reelCard).join('')}
@@ -931,7 +1036,7 @@ function render(){
   else if(UI.tab==='reel')h=vReel();
   else if(UI.tab==='libreria'){if(UI.libSel&&!LIBM[UI.libSel])UI.libSel=null;h=UI.libSel?vLibEx():vLib()}
   else h=vAltro();
-  $('#main').innerHTML=h;const ne=$('#exNote');if(ne){ne.dataset.orig=ne.value;fitNote(ne)}
+  $('#main').innerHTML=h;muDraw();const ne=$('#exNote');if(ne){ne.dataset.orig=ne.value;fitNote(ne)}
   ['allena','libreria','storico','reel','altro'].forEach(t=>{const b=$('#nav-'+t);if(UI.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});pillUpd()}
 
 /* ---------- finestre ---------- */
@@ -1356,6 +1461,7 @@ const ACT={
   import:()=>$('#fImport').click(),
   restore:()=>$('#fRestore').click(),
   appshare:()=>appShare(),
+  mutog:()=>{try{localStorage.setItem('muscoli',muOn()?'0':'1')}catch(e){}const y=scrollY;render();scrollTo(0,y)},
   bshare:()=>backupShare(),
   bdl:()=>backupDownload(),
   undorestore:()=>undoRestore(),
